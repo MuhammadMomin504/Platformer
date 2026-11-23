@@ -27,6 +27,14 @@ namespace CharacterCustomisationPotionRush
         [SerializeField] private string _newPropBone = "Head_M";
         private string _propStatus;
 
+        [SerializeField] private GameObject _autoSkinSource;
+        [SerializeField] private AutoSkinSettings _autoSkinSettings = new AutoSkinSettings();
+        [SerializeField] private bool _showAutoSkinAdvanced;
+        [SerializeField] private GameObject _placementGhost;
+        [SerializeField] private GameObject _placementProp;
+        private string _autoSkinStatus;
+        private MessageType _autoSkinStatusType = MessageType.Info;
+
         private readonly List<GameObject> _library = new List<GameObject>();
         private CharacterSwapPlan _plan;
         private CharacterSwapResult _lastResult;
@@ -68,6 +76,15 @@ namespace CharacterCustomisationPotionRush
         private void OnDisable()
         {
             Undo.undoRedoPerformed -= OnUndoRedo;
+        }
+
+        /// <summary>
+        /// The placement stand-in is never saved, but it should not outlive the window either. OnDisable is
+        /// not used for this because it also runs on every script reload.
+        /// </summary>
+        private void OnDestroy()
+        {
+            EndPlacement();
         }
 
         private void OnUndoRedo()
@@ -335,6 +352,7 @@ namespace CharacterCustomisationPotionRush
 
             DrawClothingImport();
             DrawPropImport();
+            DrawAutoSkinImport();
 
             CharacterSwapPlan plan = CurrentPlan();
             if (plan.Props.Count == 0)
@@ -466,6 +484,251 @@ namespace CharacterCustomisationPotionRush
                         _newProp.name, _newPropBone),
                     MessageType.Info);
             }
+        }
+
+        /// <summary>
+        /// Turns a static (unrigged) mesh into a skinned prop: weights are copied from the base character's
+        /// body so it bends with the skeleton like any other garment. The prop is either modelled in the base
+        /// character's space already, or placed by hand on a stand-in of the base character first.
+        /// </summary>
+        private void DrawAutoSkinImport()
+        {
+            EditorGUILayout.Space(2f);
+
+            EditorGUI.BeginChangeCheck();
+            _autoSkinSource = (GameObject)EditorGUILayout.ObjectField(
+                new GUIContent("Auto-skin mesh", string.Format(
+                    "A static mesh FBX with no rig, for example a hat, cape or sword. It is skinned to the base character's skeleton. " +
+                    "FBX files dropped into '{0}' are skinned automatically.",
+                    CharacterCustomisationPotionRushAutoSkinner.DropFolderPath)),
+                _autoSkinSource, typeof(GameObject), false);
+            if (EditorGUI.EndChangeCheck())
+            {
+                EndPlacement();
+                _autoSkinStatus = null;
+                _autoSkinSettings = CharacterCustomisationPotionRushAutoSkinner.LoadSettings(_autoSkinSource);
+            }
+
+            if (_autoSkinSource == null)
+            {
+                DrawAutoSkinStatus();
+                DrawRebakeAllButton();
+                return;
+            }
+
+            using (new EditorGUI.IndentLevelScope())
+            {
+                _autoSkinSettings.Mode = (AutoSkinMode)EditorGUILayout.EnumPopup(
+                    new GUIContent("Mode",
+                        "Smooth: bends with the body like cloth (cape, robe, scarf).\n" +
+                        "Rigid: the whole prop follows one bone (helmet, glasses, sword).\n" +
+                        "Rigid Per Piece: each separate piece follows its own bone (belt with pouches, armour plates)."),
+                    _autoSkinSettings.Mode);
+
+                _showAutoSkinAdvanced = EditorGUILayout.Foldout(_showAutoSkinAdvanced, "Advanced", true);
+                if (_showAutoSkinAdvanced)
+                {
+                    using (new EditorGUI.IndentLevelScope())
+                    {
+                        _autoSkinSettings.MaxInfluences = EditorGUILayout.IntSlider(
+                            new GUIContent("Bones per vertex", "How many bones may move one vertex."),
+                            _autoSkinSettings.MaxInfluences, 1, 4);
+                        _autoSkinSettings.MaxDistance = EditorGUILayout.Slider(
+                            new GUIContent("Max distance", "How far from the skin, as a fraction of the body's height, a vertex may be and still copy its weights directly. Vertices further out are weighted from their neighbours."),
+                            _autoSkinSettings.MaxDistance, 0.01f, 0.5f);
+                        _autoSkinSettings.MaxNormalAngle = EditorGUILayout.Slider(
+                            new GUIContent("Max normal angle", "A vertex facing away from the skin beneath it by more than this is weighted from its neighbours. Stops a robe between the legs following the wrong leg."),
+                            _autoSkinSettings.MaxNormalAngle, 0f, 180f);
+                        using (new EditorGUI.DisabledScope(_autoSkinSettings.Mode != AutoSkinMode.Smooth))
+                        {
+                            _autoSkinSettings.SmoothIterations = EditorGUILayout.IntSlider(
+                                new GUIContent("Smoothing", "Smoothing passes over the copied weights, for softer bends."),
+                                _autoSkinSettings.SmoothIterations, 0, 20);
+                        }
+
+                        _autoSkinSettings.MinLimbShare = EditorGUILayout.Slider(
+                            new GUIContent("Ignore minor limbs", "A limb giving less than this share of the prop's weights only brushes against it (a hand beside a skirt) and is ignored. 0 keeps every limb."),
+                            _autoSkinSettings.MinLimbShare, 0f, 0.5f);
+
+                        _autoSkinSettings.IgnoreDigitBones = EditorGUILayout.Toggle(
+                            new GUIContent("Ignore finger & toe bones", "Gives finger and toe weights to the hand or foot. Turn off for gloves."),
+                            _autoSkinSettings.IgnoreDigitBones);
+                    }
+                }
+
+                bool placing = _placementGhost != null && _placementProp != null;
+                if (placing)
+                {
+                    EditorGUILayout.HelpBox(
+                        "Move, rotate and scale the prop on the stand-in character in the Scene view, then click Bake & Add.",
+                        MessageType.Info);
+                }
+                else
+                {
+                    bool placed = _autoSkinSettings.Position != Vector3.zero ||
+                                  _autoSkinSettings.Rotation != Quaternion.identity ||
+                                  _autoSkinSettings.Scale != Vector3.one;
+                    EditorGUILayout.LabelField(
+                        new GUIContent("Placement", "Where the prop sits on the base character. 'As modelled' means the FBX was exported in the base character's own space."),
+                        new GUIContent(placed ? "Placed by hand" : "As modelled"),
+                        EditorStyles.miniLabel);
+                }
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Space(EditorGUI.indentLevel * 15f);
+                    if (placing)
+                    {
+                        if (GUILayout.Button("Cancel Placement"))
+                        {
+                            EndPlacement();
+                        }
+                    }
+                    else
+                    {
+                        if (GUILayout.Button(new GUIContent("Place in Scene", "Shows the prop on a stand-in of the base character so you can position it by hand.")))
+                        {
+                            BeginPlacement();
+                        }
+
+                        if (GUILayout.Button(new GUIContent("Reset Placement", "Go back to the position the FBX was modelled in."), GUILayout.Width(110f)))
+                        {
+                            _autoSkinSettings.Position = Vector3.zero;
+                            _autoSkinSettings.Rotation = Quaternion.identity;
+                            _autoSkinSettings.Scale = Vector3.one;
+                        }
+                    }
+
+                    if (GUILayout.Button(new GUIContent("Bake & Add", "Skin the mesh to the skeleton, add it to the prop library and put it on the target character."), GUILayout.Width(90f)))
+                    {
+                        BakeAutoSkinProp();
+                    }
+                }
+            }
+
+            DrawAutoSkinStatus();
+            DrawRebakeAllButton();
+        }
+
+        private void DrawAutoSkinStatus()
+        {
+            if (!string.IsNullOrEmpty(_autoSkinStatus))
+            {
+                EditorGUILayout.HelpBox(_autoSkinStatus, _autoSkinStatusType);
+            }
+        }
+
+        private void DrawRebakeAllButton()
+        {
+            if (_propLibrary == null || !_propLibrary.Props.Any(CharacterCustomisationPotionRushAutoSkinner.IsAutoSkinned))
+            {
+                return;
+            }
+
+            if (GUILayout.Button(new GUIContent("Re-bake All Auto-skinned Props", "Bakes every auto-skinned prop again from its FBX and saved settings.")))
+            {
+                string report;
+                _propLibrary = CharacterCustomisationPotionRushAutoSkinner.RebakeAll(_propLibrary, out report);
+                _autoSkinStatus = report;
+                _autoSkinStatusType = MessageType.Info;
+                _plan = null;
+            }
+        }
+
+        /// <summary>
+        /// Spawns an unsaved stand-in of the base character with the prop on it, in the pose the weights are
+        /// copied in, so the artist can drag the prop into place.
+        /// </summary>
+        private void BeginPlacement()
+        {
+            EndPlacement();
+
+            var baseCharacter = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterCustomisationPotionRushPropExtractor.SourceModelPath);
+            if (baseCharacter == null || _autoSkinSource == null)
+            {
+                return;
+            }
+
+            _placementGhost = (GameObject)Instantiate(baseCharacter);
+            _placementGhost.name = "Auto-skin placement (not saved)";
+            _placementGhost.transform.position = _target != null
+                ? _target.transform.position + Vector3.right * 1.5f
+                : Vector3.zero;
+
+            _placementProp = (GameObject)Instantiate(_autoSkinSource, _placementGhost.transform);
+            _placementProp.name = _autoSkinSource.name;
+            _placementProp.transform.localPosition = _autoSkinSettings.Position;
+            _placementProp.transform.localRotation = _autoSkinSettings.Rotation;
+            _placementProp.transform.localScale = _autoSkinSettings.Scale;
+
+            foreach (Transform t in _placementGhost.GetComponentsInChildren<Transform>(true))
+            {
+                t.gameObject.hideFlags = HideFlags.DontSave;
+            }
+
+            Selection.activeGameObject = _placementProp;
+            if (SceneView.lastActiveSceneView != null)
+            {
+                SceneView.lastActiveSceneView.FrameSelected();
+            }
+        }
+
+        private void EndPlacement()
+        {
+            if (_placementGhost != null)
+            {
+                DestroyImmediate(_placementGhost);
+            }
+
+            _placementGhost = null;
+            _placementProp = null;
+        }
+
+        private void BakeAutoSkinProp()
+        {
+            if (_autoSkinSource == null)
+            {
+                return;
+            }
+
+            if (_placementGhost != null && _placementProp != null)
+            {
+                Matrix4x4 offset = _placementGhost.transform.worldToLocalMatrix * _placementProp.transform.localToWorldMatrix;
+                _autoSkinSettings.Position = offset.GetColumn(3);
+                _autoSkinSettings.Rotation = offset.rotation;
+                _autoSkinSettings.Scale = offset.lossyScale;
+                EndPlacement();
+            }
+
+            _autoSkinSettings.Sanitise();
+            CharacterCustomisationPotionRushAutoSkinner.SaveSettings(_autoSkinSource, _autoSkinSettings);
+
+            string report;
+            CharacterPropLibraryEntry entry = CharacterCustomisationPotionRushAutoSkinner.Bake(
+                ref _propLibrary, _autoSkinSource, _autoSkinSettings, out report);
+            _plan = null;
+
+            if (entry == null)
+            {
+                _autoSkinStatus = report;
+                _autoSkinStatusType = MessageType.Warning;
+                return;
+            }
+
+            _options.SetPropSelected(entry.Name, true);
+            if (_target != null)
+            {
+                GameObject worn = CharacterCustomisationPotionRushSwapper.AttachLibrarySkinnedProp(_target, entry, _options);
+                if (worn != null)
+                {
+                    EditorSceneManager.MarkSceneDirty(_target.scene);
+                    report += string.Format("\nNow worn by '{0}'.", _target.name);
+                }
+            }
+
+            _autoSkinStatus = report;
+            _autoSkinStatusType = MessageType.Info;
+            SceneView.RepaintAll();
         }
 
         /// <summary>
@@ -623,7 +886,9 @@ namespace CharacterCustomisationPotionRush
 
         private static string DescribeProp(PropSwapPlan prop)
         {
-            string kind = prop.IsSkinned ? "  (clothing)" : string.Empty;
+            string kind = CharacterCustomisationPotionRushAutoSkinner.IsAutoSkinned(prop.LibraryEntry)
+                ? "  (auto-skinned)"
+                : prop.IsSkinned ? "  (clothing)" : string.Empty;
             return prop.Inherited
                 ? string.Format("{0}{1}  (kept)", prop.Name, kind)
                 : string.Format("{0}{1}", prop.Name, kind);

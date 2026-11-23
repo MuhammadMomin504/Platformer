@@ -22,6 +22,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Spine1_M
     LocalPosition: {x: 0.13018654, y: 0.18295181, z: 0.05595908}
     LocalRotation: {x: -0.25914392, y: 0.28542203, z: 0.6413996, w: 0.66331387}
@@ -41,6 +42,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Spine1_M
     LocalPosition: {x: 0.11935772, y: 0.14108747, z: -0.07635253}
     LocalRotation: {x: -0.64410293, y: 0.14822483, z: 0.7290774, w: -0.17778347}
@@ -60,6 +62,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Spine1_M
     LocalPosition: {x: -0.022710495, y: 0.022270441, z: 0.009580993}
     LocalRotation: {x: -0.48530346, y: 0.51427686, z: 0.48530346, w: 0.51427674}
@@ -79,6 +82,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: 0.0005851541, y: -0.0046098754, z: 0.0012140553}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -98,6 +102,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: -0.0017847602, y: 0.0011214865, z: 0.0038804584}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -117,6 +122,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: 0.002429252, y: 0.0005079163, z: -0.00044717896}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -136,6 +142,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: 0.0074372357, y: -0.036798246, z: 0.012140267}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -155,6 +162,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: -0.002771958, y: -0.000089020185, z: 0.0037212365}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -271,6 +279,7 @@ MonoBehaviour:
     - Toes_L/Ankle_L/KneePart1_L/Knee_L/HipPart1_L/Hip_L/Root_M/DeformationSystem/character_animations_01
     RootBoneName: Root_M
     SourceModelName: character_animations_01
+    SourceAsset: {fileID: 0}
     AttachBoneName: Root_M
     LocalPosition: {x: 0.5181814, y: -0.030561823, z: 0.0115534365}
     LocalRotation: {x: -0.51912653, y: 0.56408066, z: 0.44288725, w: 0.46494249}
@@ -290,6 +299,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: Added prop
+    SourceAsset: {fileID: 0}
     AttachBoneName: Wrist_R
     LocalPosition: {x: 0, y: 0, z: 0}
     LocalRotation: {x: 0.48412555, y: 0.8614666, z: -0.03479367, w: 0.14928861}
@@ -309,6 +319,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: Added prop
+    SourceAsset: {fileID: 0}
     AttachBoneName: Wrist_R
     LocalPosition: {x: -0.087569505, y: 0.021389686, z: -0.08061493}
     LocalRotation: {x: 0.48404503, y: 0.8615833, z: -0.03475376, w: 0.14888504}
@@ -328,6 +339,7 @@ MonoBehaviour:
     BoneParentNames: []
     RootBoneName: 
     SourceModelName: Added prop
+    SourceAsset: {fileID: 0}
     AttachBoneName: ShoulderPart1_R
     LocalPosition: {x: 0.17823559, y: 0.121133074, z: -0.8153325}
     LocalRotation: {x: -0.81565505, y: -0.5207067, z: -0.113083884, w: -0.22535183}

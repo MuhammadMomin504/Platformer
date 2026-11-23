@@ -20,6 +20,12 @@ namespace CharacterCustomisationPotionRush
         /// </summary>
         public const string AddedPropSource = "Added prop";
 
+        /// <summary>
+        /// Source recorded for static meshes skinned by <see cref="CharacterCustomisationPotionRushAutoSkinner"/>.
+        /// Like hand-added props, re-extracting the reference model never removes them.
+        /// </summary>
+        public const string AutoSkinnedSource = "Auto-skinned";
+
         [MenuItem("Tools/Character Customisation Potion Rush/Extract Props From Reference FBX")]
         public static void ExtractFromReferenceFbx()
         {
@@ -340,7 +346,7 @@ namespace CharacterCustomisationPotionRush
             };
         }
 
-        private static string DescribeAncestors(Transform bone)
+        internal static string DescribeAncestors(Transform bone)
         {
             if (bone == null)
             {
@@ -417,7 +423,7 @@ namespace CharacterCustomisationPotionRush
             return prefab;
         }
 
-        private static Mesh SaveMeshAsset(Mesh source, string assetPath)
+        internal static Mesh SaveMeshAsset(Mesh source, string assetPath)
         {
             Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
             if (existing != null)
@@ -433,14 +439,14 @@ namespace CharacterCustomisationPotionRush
             return AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
         }
 
-        private static bool IsOptionalSkinnedProp(string rendererName)
+        internal static bool IsOptionalSkinnedProp(string rendererName)
         {
             string name = rendererName.Trim().ToLowerInvariant();
             return name != "arms" && name != "head" && name != "legs" &&
                    name != "torso" && name != "body" && name != "character";
         }
 
-        private static void EnsureFolder(string folderPath)
+        internal static void EnsureFolder(string folderPath)
         {
             string[] parts = folderPath.Split('/');
             string current = parts[0];
@@ -456,7 +462,7 @@ namespace CharacterCustomisationPotionRush
             }
         }
 
-        private static string MakeSafeFileName(string name)
+        internal static string MakeSafeFileName(string name)
         {
             string invalid = new string(Path.GetInvalidFileNameChars());
             return new string(name.Where(character => invalid.IndexOf(character) < 0).ToArray());

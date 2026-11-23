@@ -34,6 +34,13 @@ namespace CharacterCustomisationPotionRush
         /// live in one library.
         /// </summary>
         public string SourceModelName;
+
+        /// <summary>
+        /// For auto-skinned props: the static mesh asset (FBX) the skinned mesh was baked from, so it can be
+        /// re-baked when the source or its settings change.
+        /// </summary>
+        public GameObject SourceAsset;
+
         public string AttachBoneName;
         public Vector3 LocalPosition;
         public Quaternion LocalRotation = Quaternion.identity;

@@ -1510,6 +1510,62 @@ namespace CharacterCustomisationPotionRush
             return instance;
         }
 
+        /// <summary>
+        /// Puts a skinned library entry (clothing or an auto-skinned prop) on the character straight away,
+        /// without a full swap. Any skinned copy of the same name already worn is replaced. Bones are bound by
+        /// name, falling back to the nearest recorded ancestor, exactly as a swap would bind them.
+        /// </summary>
+        public static GameObject AttachLibrarySkinnedProp(
+            GameObject target, CharacterPropLibraryEntry entry, CharacterSwapOptions options)
+        {
+            if (target == null || entry == null || !entry.IsSkinnedMesh || entry.SkinnedMesh == null)
+            {
+                return null;
+            }
+
+            foreach (SkinnedMeshRenderer worn in target.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                         .Where(r => r.name == entry.Name)
+                         .ToList())
+            {
+                Undo.DestroyObjectImmediate(worn.gameObject);
+            }
+
+            List<SkinnedMeshRenderer> renderers = target.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToList();
+            Transform skeleton = ResolveSkeletonRoot(target.transform, renderers);
+            if (skeleton == null)
+            {
+                return null;
+            }
+
+            var plan = new CharacterSwapPlan
+            {
+                Target = target,
+                SkeletonRoot = skeleton,
+                Bones = new BoneMap(skeleton, options.IgnoreBoneNamespace, renderers)
+            };
+
+            Transform parent = (!string.IsNullOrEmpty(entry.AttachBoneName) ? plan.Bones.Find(entry.AttachBoneName) : null) ?? skeleton;
+
+            var instance = new GameObject(entry.Name);
+            Undo.RegisterCreatedObjectUndo(instance, "Attach skinned prop");
+            instance.transform.SetParent(parent, false);
+            instance.transform.localPosition = entry.LocalPosition;
+            instance.transform.localRotation = entry.LocalRotation;
+            instance.transform.localScale = entry.LocalScale;
+
+            var generated = new List<KeyValuePair<Mesh, string>>();
+            var prop = new PropSwapPlan { Name = entry.Name, IsSkinned = true, LibraryEntry = entry };
+            ApplyLibrarySkinnedProp(plan, prop, instance, parent, options, generated);
+
+            foreach (KeyValuePair<Mesh, string> mesh in generated)
+            {
+                SaveGeneratedMesh(mesh.Key, mesh.Value);
+            }
+
+            SetLayerRecursively(instance, parent.gameObject.layer);
+            return instance;
+        }
+
         private static void SetLayerRecursively(GameObject root, int layer)
         {
             foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
