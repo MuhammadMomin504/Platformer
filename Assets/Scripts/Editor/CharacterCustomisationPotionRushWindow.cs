@@ -547,7 +547,7 @@ namespace CharacterCustomisationPotionRush
                         }
 
                         _autoSkinSettings.MinLimbShare = EditorGUILayout.Slider(
-                            new GUIContent("Ignore minor limbs", "A limb giving less than this share of the prop's weights only brushes against it (a hand beside a skirt) and is ignored. 0 keeps every limb."),
+                            new GUIContent("Ignore minor limbs", "A limb giving less than this share of the prop's weights, and touching it from one side only (a hand beside a skirt), is ignored. Limbs the prop goes around, like legs inside a robe, are always kept. 0 keeps every limb."),
                             _autoSkinSettings.MinLimbShare, 0f, 0.5f);
 
                         _autoSkinSettings.IgnoreDigitBones = EditorGUILayout.Toggle(

@@ -105,6 +105,12 @@ namespace CharacterCustomisationPotionRush
 
         private const string UserDataPrefix = "CharacterCustomisationPotionRush.AutoSkin:";
 
+        /// <summary>
+        /// How alike the skin normals where a limb touches the prop must be for the contact to count as
+        /// one-sided (1 = all facing one way, 0 = all the way round). Above this, a minor limb is ignored.
+        /// </summary>
+        private const float OneSidedContact = 0.6f;
+
         private static readonly HashSet<string> SuppressedReimports = new HashSet<string>();
 
         public static bool IsInDropFolder(string assetPath)
@@ -302,7 +308,7 @@ namespace CharacterCustomisationPotionRush
                 skin.InpaintedCount);
             if (skin.IgnoredLimbs.Length > 0)
             {
-                report += string.Format(" Ignored limbs that only brushed against it: {0}.", string.Join(", ", skin.IgnoredLimbs));
+                report += string.Format(" Ignored limbs that only touch it from one side: {0}.", string.Join(", ", skin.IgnoredLimbs));
             }
 
             return entry;
@@ -781,6 +787,7 @@ namespace CharacterCustomisationPotionRush
             var known = new bool[count];
             var distance = new float[count];
             var raw = new float[count][];
+            var skinNormals = new Vector3[count];
             int confident = 0;
 
             for (int g = 0; g < count; g++)
@@ -804,6 +811,7 @@ namespace CharacterCustomisationPotionRush
                 AddWeights(body, i2, bary.z, raw[g]);
 
                 Vector3 skinNormal = (body.Normals[i0] * bary.x + body.Normals[i1] * bary.y + body.Normals[i2] * bary.z).normalized;
+                skinNormals[g] = skinNormal;
                 Vector3 propNormal = weldNormals[g].normalized;
                 bool facesSkin = propNormal.sqrMagnitude < 0.5f || Vector3.Dot(propNormal, skinNormal) >= minDot;
 
@@ -817,10 +825,14 @@ namespace CharacterCustomisationPotionRush
 
             // 3b. Limbs that only brush against the prop (a hand hanging beside a skirt) would tear a patch out
             // of it whenever they move. Their weights are dropped; vertices that relied on them are refilled.
+            // A limb is only dropped when it is minor AND touches the prop from one side. A limb the prop goes
+            // around (a leg inside a robe, an arm inside a sleeve) is worn, however small its share: around it,
+            // the skin normals at the matched points face every way and average out, while beside it they agree.
             var ignoredLimbs = new List<string>();
             if (settings.MinLimbShare > 0f && confident > 0)
             {
                 var share = new float[body.LimbNames.Count];
+                var normalSum = new Vector3[body.LimbNames.Count];
                 float total = 0f;
                 for (int g = 0; g < count; g++)
                 {
@@ -831,7 +843,9 @@ namespace CharacterCustomisationPotionRush
 
                     for (int b = 0; b < boneCount; b++)
                     {
-                        share[body.Limb[body.Effective[b]]] += weights[g][b];
+                        int limb = body.Limb[body.Effective[b]];
+                        share[limb] += weights[g][b];
+                        normalSum[limb] += weights[g][b] * skinNormals[g];
                         total += weights[g][b];
                     }
                 }
@@ -841,7 +855,9 @@ namespace CharacterCustomisationPotionRush
                 var dropped = new bool[share.Length];
                 for (int l = 0; l < share.Length; l++)
                 {
-                    dropped[l] = share[l] > 0f && share[l] < settings.MinLimbShare * total && l != rootLimb && l != largest;
+                    float oneSided = share[l] > 0f ? (normalSum[l] / share[l]).magnitude : 1f;
+                    dropped[l] = share[l] > 0f && share[l] < settings.MinLimbShare * total && oneSided > OneSidedContact &&
+                                 l != rootLimb && l != largest;
                     if (dropped[l])
                     {
                         ignoredLimbs.Add(body.LimbNames[l]);
