@@ -174,119 +174,61 @@ MonoBehaviour:
     UpdateWhenOffscreen: 0
     SkinnedMotionVectors: 1
   - Name: Robe
-    Prefab: {fileID: 2506623247653372620, guid: 69f1eb6996a014cc1ac1f53205b0bfb5, type: 3}
+    Prefab: {fileID: 0}
     IsSkinnedMesh: 1
-    SkinnedMesh: {fileID: 4300000, guid: 227c822b4f37d4ae0b3fcc5c49b20c2f, type: 2}
+    SkinnedMesh: {fileID: 4300000, guid: 7ad8c56a4c4457744bd3012dcc452879, type: 2}
     Materials:
-    - {fileID: 2100000, guid: 4118e063b39a942f2bb15e495fb89745, type: 2}
+    - {fileID: -3368972036774821818, guid: 2f1854b21e4930f4385c173dadd004cc, type: 3}
     BoneNames:
-    - Root_M
-    - Spine1_M
     - Spine2_M
     - Chest_M
     - Neck_M
-    - Head_M
-    - Scapula_R
     - Shoulder_R
-    - ShoulderPart1_R
     - Elbow_R
     - ElbowPart1_R
     - Wrist_R
-    - MiddleFinger1_R
-    - MiddleFinger2_R
-    - MiddleFinger3_R
-    - MiddleFinger4_R
-    - ThumbFinger1_R
-    - ThumbFinger2_R
-    - ThumbFinger3_R
-    - ThumbFinger4_R
-    - Scapula_L
     - Shoulder_L
-    - ShoulderPart1_L
     - Elbow_L
-    - ElbowPart1_L
     - Wrist_L
-    - MiddleFinger1_L
-    - MiddleFinger2_L
-    - MiddleFinger3_L
-    - MiddleFinger4_L
-    - ThumbFinger1_L
-    - ThumbFinger2_L
-    - ThumbFinger3_L
-    - ThumbFinger4_L
+    - Head_M
+    - Root_M
+    - Spine1_M
     - Hip_R
-    - HipPart1_R
     - Knee_R
-    - KneePart1_R
     - Ankle_R
-    - Toes_R
-    - ToesEnd_R
     - Hip_L
-    - HipPart1_L
     - Knee_L
-    - KneePart1_L
     - Ankle_L
-    - Toes_L
-    - ToesEnd_L
     BoneParentNames:
-    - DeformationSystem/character_animations_01
-    - Root_M/DeformationSystem/character_animations_01
     - Spine1_M/Root_M/DeformationSystem/character_animations_01
     - Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
     - Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Neck_M/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
     - Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
     - ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
     - Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
     - ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Wrist_R/ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - MiddleFinger1_R/Wrist_R/ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - MiddleFinger2_R/MiddleFinger1_R/Wrist_R/ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - MiddleFinger3_R/MiddleFinger2_R/MiddleFinger1_R/Wrist_R/ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Wrist_R/ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - ThumbFinger1_R/Wrist_R/ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - ThumbFinger2_R/ThumbFinger1_R/Wrist_R/ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - ThumbFinger3_R/ThumbFinger2_R/ThumbFinger1_R/Wrist_R/ElbowPart1_R/Elbow_R/ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
     - Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
     - ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
     - ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Wrist_L/ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - MiddleFinger1_L/Wrist_L/ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - MiddleFinger2_L/MiddleFinger1_L/Wrist_L/ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - MiddleFinger3_L/MiddleFinger2_L/MiddleFinger1_L/Wrist_L/ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - Wrist_L/ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - ThumbFinger1_L/Wrist_L/ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - ThumbFinger2_L/ThumbFinger1_L/Wrist_L/ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
-    - ThumbFinger3_L/ThumbFinger2_L/ThumbFinger1_L/Wrist_L/ElbowPart1_L/Elbow_L/ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - Neck_M/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - DeformationSystem/character_animations_01
     - Root_M/DeformationSystem/character_animations_01
-    - Hip_R/Root_M/DeformationSystem/character_animations_01
+    - Root_M/DeformationSystem/character_animations_01
     - HipPart1_R/Hip_R/Root_M/DeformationSystem/character_animations_01
-    - Knee_R/HipPart1_R/Hip_R/Root_M/DeformationSystem/character_animations_01
     - KneePart1_R/Knee_R/HipPart1_R/Hip_R/Root_M/DeformationSystem/character_animations_01
-    - Ankle_R/KneePart1_R/Knee_R/HipPart1_R/Hip_R/Root_M/DeformationSystem/character_animations_01
-    - Toes_R/Ankle_R/KneePart1_R/Knee_R/HipPart1_R/Hip_R/Root_M/DeformationSystem/character_animations_01
     - Root_M/DeformationSystem/character_animations_01
-    - Hip_L/Root_M/DeformationSystem/character_animations_01
     - HipPart1_L/Hip_L/Root_M/DeformationSystem/character_animations_01
-    - Knee_L/HipPart1_L/Hip_L/Root_M/DeformationSystem/character_animations_01
     - KneePart1_L/Knee_L/HipPart1_L/Hip_L/Root_M/DeformationSystem/character_animations_01
-    - Ankle_L/KneePart1_L/Knee_L/HipPart1_L/Hip_L/Root_M/DeformationSystem/character_animations_01
-    - Toes_L/Ankle_L/KneePart1_L/Knee_L/HipPart1_L/Hip_L/Root_M/DeformationSystem/character_animations_01
     RootBoneName: Root_M
-    SourceModelName: character_animations_01
-    SourceAsset: {fileID: 0}
+    SourceModelName: Auto-skinned
+    SourceAsset: {fileID: 919132149155446097, guid: 2f1854b21e4930f4385c173dadd004cc, type: 3}
     AttachBoneName: Root_M
-    LocalPosition: {x: 0.5181814, y: -0.030561823, z: 0.0115534365}
-    LocalRotation: {x: -0.51912653, y: 0.56408066, z: 0.44288725, w: 0.46494249}
-    LocalScale: {x: 0.99999994, y: 0.99999994, z: 0.99999994}
+    LocalPosition: {x: 0.51818144, y: -0.030561805, z: 0.011553429}
+    LocalRotation: {x: -0.5191266, y: 0.56408066, z: 0.4428873, w: 0.46494254}
+    LocalScale: {x: 1, y: 1, z: 1.0000001}
     LocalBounds:
-      m_Center: {x: 0.004971385, y: 0.0088235885, z: 0.007879317}
-      m_Extent: {x: 0.49855828, y: 0.34503096, z: 0.44753116}
+      m_Center: {x: -0.036732733, y: 0.003855735, z: 0.026158094}
+      m_Extent: {x: 0.50694466, y: 0.35304147, z: 0.46403527}
     Quality: 0
     UpdateWhenOffscreen: 0
     SkinnedMotionVectors: 1

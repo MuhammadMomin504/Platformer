@@ -29,14 +29,14 @@ public class FallingDigit : MonoBehaviour
         {
             rb.isKinematic = false;
             shouldInceaseVelocity = true;
-            rb.velocity = Vector3.down * 5f;
+            rb.linearVelocity = Vector3.down * 5f;
         }
 
         if (shouldInceaseVelocity)
         {
-            Vector3 currentVelocity = rb.velocity;
+            Vector3 currentVelocity = rb.linearVelocity;
             currentVelocity.y -= 0.5f;
-            rb.velocity = currentVelocity;
+            rb.linearVelocity = currentVelocity;
         }
         
         
