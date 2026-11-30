@@ -428,7 +428,9 @@ namespace CharacterCustomisationPotionRush
             Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
             if (existing != null)
             {
-                EditorUtility.CopySerialized(source, existing);
+                // Overwritten through the Mesh API, not EditorUtility.CopySerialized: CopySerialized leaves the
+                // mesh's GPU buffers stale, so a re-baked skinned prop draws nothing (or spikes) until restart.
+                CopyMeshData(source, existing);
                 EditorUtility.SetDirty(existing);
                 return existing;
             }
@@ -437,6 +439,90 @@ namespace CharacterCustomisationPotionRush
             copy.name = source.name;
             AssetDatabase.CreateAsset(copy, assetPath);
             return AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+        }
+
+        /// <summary>
+        /// Replaces everything in <paramref name="target"/> with the contents of <paramref name="source"/>,
+        /// keeping the target object (and so every reference to the asset) alive.
+        /// </summary>
+        private static void CopyMeshData(Mesh source, Mesh target)
+        {
+            target.Clear();
+            target.ClearBlendShapes();
+            target.indexFormat = source.indexFormat;
+
+            target.SetVertices(source.vertices);
+            if (source.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Normal))
+            {
+                target.SetNormals(source.normals);
+            }
+
+            if (source.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent))
+            {
+                target.SetTangents(source.tangents);
+            }
+
+            if (source.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Color))
+            {
+                target.SetColors(source.colors32);
+            }
+
+            for (int channel = 0; channel < 8; channel++)
+            {
+                var attribute = UnityEngine.Rendering.VertexAttribute.TexCoord0 + channel;
+                if (!source.HasVertexAttribute(attribute))
+                {
+                    continue;
+                }
+
+                switch (source.GetVertexAttributeDimension(attribute))
+                {
+                    case 2:
+                        var uv2 = new List<Vector2>();
+                        source.GetUVs(channel, uv2);
+                        target.SetUVs(channel, uv2);
+                        break;
+                    case 3:
+                        var uv3 = new List<Vector3>();
+                        source.GetUVs(channel, uv3);
+                        target.SetUVs(channel, uv3);
+                        break;
+                    default:
+                        var uv4 = new List<Vector4>();
+                        source.GetUVs(channel, uv4);
+                        target.SetUVs(channel, uv4);
+                        break;
+                }
+            }
+
+            target.subMeshCount = source.subMeshCount;
+            for (int sub = 0; sub < source.subMeshCount; sub++)
+            {
+                target.SetIndices(source.GetIndices(sub), source.GetTopology(sub), sub, false, (int)source.GetBaseVertex(sub));
+            }
+
+            target.bindposes = source.bindposes;
+            var bonesPerVertex = source.GetBonesPerVertex();
+            if (bonesPerVertex.Length > 0)
+            {
+                target.SetBoneWeights(bonesPerVertex, source.GetAllBoneWeights());
+            }
+
+            var deltaVertices = new Vector3[source.vertexCount];
+            var deltaNormals = new Vector3[source.vertexCount];
+            var deltaTangents = new Vector3[source.vertexCount];
+            for (int shape = 0; shape < source.blendShapeCount; shape++)
+            {
+                string shapeName = source.GetBlendShapeName(shape);
+                for (int frame = 0; frame < source.GetBlendShapeFrameCount(shape); frame++)
+                {
+                    source.GetBlendShapeFrameVertices(shape, frame, deltaVertices, deltaNormals, deltaTangents);
+                    target.AddBlendShapeFrame(shapeName, source.GetBlendShapeFrameWeight(shape, frame),
+                        deltaVertices, deltaNormals, deltaTangents);
+                }
+            }
+
+            target.RecalculateBounds();
         }
 
         internal static bool IsOptionalSkinnedProp(string rendererName)

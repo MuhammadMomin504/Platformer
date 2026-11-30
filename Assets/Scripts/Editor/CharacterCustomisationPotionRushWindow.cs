@@ -550,6 +550,10 @@ namespace CharacterCustomisationPotionRush
                             new GUIContent("Ignore minor limbs", "A limb giving less than this share of the prop's weights, and touching it from one side only (a hand beside a skirt), is ignored. Limbs the prop goes around, like legs inside a robe, are always kept. 0 keeps every limb."),
                             _autoSkinSettings.MinLimbShare, 0f, 0.5f);
 
+                        _autoSkinSettings.IgnoredBones = EditorGUILayout.TextField(
+                            new GUIContent("Ignore bones", "Comma-separated bones that must not move the prop, each with every bone below it. For a cape, 'Elbow_L, Elbow_R, Head_M' stops the hands inside it and the head from dragging the cloth."),
+                            _autoSkinSettings.IgnoredBones ?? string.Empty);
+
                         _autoSkinSettings.IgnoreDigitBones = EditorGUILayout.Toggle(
                             new GUIContent("Ignore finger & toe bones", "Gives finger and toe weights to the hand or foot. Turn off for gloves."),
                             _autoSkinSettings.IgnoreDigitBones);

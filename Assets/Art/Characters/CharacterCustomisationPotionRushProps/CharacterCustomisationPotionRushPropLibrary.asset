@@ -292,3 +292,77 @@ MonoBehaviour:
     Quality: 0
     UpdateWhenOffscreen: 0
     SkinnedMotionVectors: 1
+  - Name: RedHoodedCape
+    Prefab: {fileID: 0}
+    IsSkinnedMesh: 1
+    SkinnedMesh: {fileID: 4300000, guid: 548c8d35e87ca2b4eb039ff12d705380, type: 2}
+    Materials:
+    - {fileID: 2100000, guid: e64c910d288f0314aadd72ee187f7f7e, type: 2}
+    - {fileID: 2100000, guid: ba65e9a4c59ecdc4fae03ad76059b1bf, type: 2}
+    - {fileID: 2100000, guid: 851b0baa3ac1ab146a72fd94c99b7d64, type: 2}
+    BoneNames:
+    - Spine2_M
+    - Chest_M
+    - Neck_M
+    - Shoulder_R
+    - Elbow_R
+    - Shoulder_L
+    - Elbow_L
+    - Spine1_M
+    - Hip_R
+    - Knee_R
+    - Ankle_R
+    - Hip_L
+    - Knee_L
+    - Ankle_L
+    BoneParentNames:
+    - Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - ShoulderPart1_R/Shoulder_R/Scapula_R/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - ShoulderPart1_L/Shoulder_L/Scapula_L/Chest_M/Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    - Root_M/DeformationSystem/character_animations_01
+    - Root_M/DeformationSystem/character_animations_01
+    - HipPart1_R/Hip_R/Root_M/DeformationSystem/character_animations_01
+    - KneePart1_R/Knee_R/HipPart1_R/Hip_R/Root_M/DeformationSystem/character_animations_01
+    - Root_M/DeformationSystem/character_animations_01
+    - HipPart1_L/Hip_L/Root_M/DeformationSystem/character_animations_01
+    - KneePart1_L/Knee_L/HipPart1_L/Hip_L/Root_M/DeformationSystem/character_animations_01
+    RootBoneName: Root_M
+    SourceModelName: Auto-skinned
+    SourceAsset: {fileID: 919132149155446097, guid: cae52975834a11d4b9aa5d26fae17994, type: 3}
+    AttachBoneName: Root_M
+    LocalPosition: {x: 0.51818144, y: -0.030561805, z: 0.011553429}
+    LocalRotation: {x: -0.5191266, y: 0.56408066, z: 0.4428873, w: 0.46494254}
+    LocalScale: {x: 1, y: 1, z: 1.0000001}
+    LocalBounds:
+      m_Center: {x: -0.057747483, y: 0.0018044412, z: 0.0054094493}
+      m_Extent: {x: 0.56690866, y: 0.44990024, z: 0.5361605}
+    Quality: 0
+    UpdateWhenOffscreen: 0
+    SkinnedMotionVectors: 1
+  - Name: RedHoodedCapeBrooch
+    Prefab: {fileID: 0}
+    IsSkinnedMesh: 1
+    SkinnedMesh: {fileID: 4300000, guid: e5d30a2890bbd92488c0fe4d135574d0, type: 2}
+    Materials:
+    - {fileID: 2100000, guid: e64c910d288f0314aadd72ee187f7f7e, type: 2}
+    BoneNames:
+    - Chest_M
+    BoneParentNames:
+    - Spine2_M/Spine1_M/Root_M/DeformationSystem/character_animations_01
+    RootBoneName: Root_M
+    SourceModelName: Auto-skinned
+    SourceAsset: {fileID: 919132149155446097, guid: 65268b457f9982f44b6407a944ad6b96, type: 3}
+    AttachBoneName: Root_M
+    LocalPosition: {x: 0.51818144, y: -0.030561805, z: 0.011553429}
+    LocalRotation: {x: -0.5191266, y: 0.56408066, z: 0.4428873, w: 0.46494254}
+    LocalScale: {x: 1, y: 1, z: 1.0000001}
+    LocalBounds:
+      m_Center: {x: -0.34140304, y: 0.18728682, z: -0.012036733}
+      m_Extent: {x: 0.04083792, y: 0.0229126, z: 0.04104302}
+    Quality: 0
+    UpdateWhenOffscreen: 0
+    SkinnedMotionVectors: 1

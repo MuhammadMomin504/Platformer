@@ -53,6 +53,13 @@ namespace CharacterCustomisationPotionRush
         /// </summary>
         public float MinLimbShare = 0.1f;
 
+        /// <summary>
+        /// Comma-separated bone names that must not move the prop, each with every bone below it. For a cape,
+        /// "Elbow_L, Elbow_R, Head_M" stops the hands inside it and the turning head from dragging the cloth.
+        /// Vertices that lose their weights this way are refilled from the cloth around them.
+        /// </summary>
+        public string IgnoredBones = string.Empty;
+
         /// <summary>Where the prop sits relative to the base character's root. Identity = the prop was modelled in the character's own space.</summary>
         public Vector3 Position = Vector3.zero;
         public Quaternion Rotation = Quaternion.identity;
@@ -103,7 +110,7 @@ namespace CharacterCustomisationPotionRush
         /// <summary>FBX files dropped here are auto-skinned and added to the library on import.</summary>
         public const string DropFolderPath = "Assets/Art/Characters/AutoSkinProps";
 
-        private const string UserDataPrefix = "CharacterCustomisationPotionRush.AutoSkin:";
+        internal const string UserDataPrefix = "CharacterCustomisationPotionRush.AutoSkin:";
 
         /// <summary>
         /// How alike the skin normals where a limb touches the prop must be for the contact to count as
@@ -894,6 +901,39 @@ namespace CharacterCustomisationPotionRush
                 }
             }
 
+            // 3c. Bones the settings rule out (and everything below them) give the prop nothing. Vertices that
+            // relied on them are refilled from the cloth around them, not handed to the parent bone, so a hand
+            // inside a cape does not become a shoulder swinging the whole hem.
+            bool[] excluded = ExcludedBones(body, settings.IgnoredBones);
+            if (excluded.Any(e => e))
+            {
+                for (int g = 0; g < count; g++)
+                {
+                    float before = 0f, after = 0f;
+                    for (int b = 0; b < boneCount; b++)
+                    {
+                        before += raw[g][b];
+                        if (excluded[b])
+                        {
+                            raw[g][b] = 0f;
+                            if (weights[g] != null)
+                            {
+                                weights[g][b] = 0f;
+                            }
+                        }
+
+                        after += raw[g][b];
+                    }
+
+                    if (known[g] && after < 0.5f * before)
+                    {
+                        known[g] = false;
+                        weights[g] = null;
+                        confident--;
+                    }
+                }
+            }
+
             // 4. Pieces of the mesh (connected islands).
             int[] island = Islands(count, adjacency);
             int islandCount = island.Length == 0 ? 0 : island.Max() + 1;
@@ -923,6 +963,11 @@ namespace CharacterCustomisationPotionRush
             }
 
             inpainted += Inpaint(weights, known, adjacency, island, islandHasKnown, boneCount);
+
+            // 5b. A piece sewn onto another piece (an embroidered leaf, a badge, a button) sits too far from the
+            // body to copy weights, so step 5 gave it the bone nearest the body and it would slide over the
+            // cloth beneath it. When it is closer to another piece than to the body, it follows that piece.
+            AttachSewnOnPieces(weldPositions, weights, distance, island, islandHasKnown, maxDistance);
 
             // 6. Shape the weights for the chosen mode.
             switch (settings.Mode)
@@ -961,6 +1006,90 @@ namespace CharacterCustomisationPotionRush
                 InpaintedCount = inpainted,
                 IgnoredLimbs = ignoredLimbs.ToArray()
             };
+        }
+
+        /// <summary>Per body bone: true when it, or a bone above it, is named in <paramref name="ignoredBones"/>.</summary>
+        private static bool[] ExcludedBones(Body body, string ignoredBones)
+        {
+            var result = new bool[body.Bones.Count];
+            if (string.IsNullOrEmpty(ignoredBones))
+            {
+                return result;
+            }
+
+            var names = new HashSet<string>(
+                ignoredBones.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0),
+                StringComparer.OrdinalIgnoreCase);
+
+            for (int b = 0; b < body.Bones.Count; b++)
+            {
+                for (Transform t = body.Bones[b]; t != null; t = t.parent)
+                {
+                    if (names.Contains(t.name))
+                    {
+                        result[b] = true;
+                        break;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Every vertex of a piece with no confident weights takes the weights of the closest vertex on a piece
+        /// that has them, provided the piece is within <paramref name="maxGap"/> of that other piece and nearer to
+        /// it than to the body. Pieces held away from everything (a sword in the hand) are left as they were.
+        /// </summary>
+        private static void AttachSewnOnPieces(
+            List<Vector3> positions, float[][] weights, float[] bodyDistance, int[] island, bool[] islandHasKnown, float maxGap)
+        {
+            var anchored = new List<int>();
+            var floating = new List<int>();
+            for (int g = 0; g < positions.Count; g++)
+            {
+                (islandHasKnown[island[g]] ? anchored : floating).Add(g);
+            }
+
+            if (anchored.Count == 0 || floating.Count == 0)
+            {
+                return;
+            }
+
+            var nearest = new Dictionary<int, int>(floating.Count);
+            var pieceGap = new Dictionary<int, float>();
+            var pieceBody = new Dictionary<int, float>();
+            foreach (int g in floating)
+            {
+                Vector3 p = positions[g];
+                int best = -1;
+                float bestSqr = float.MaxValue;
+                foreach (int a in anchored)
+                {
+                    float sqr = (positions[a] - p).sqrMagnitude;
+                    if (sqr < bestSqr)
+                    {
+                        bestSqr = sqr;
+                        best = a;
+                    }
+                }
+
+                nearest[g] = best;
+                int piece = island[g];
+                float gap = Mathf.Sqrt(bestSqr);
+                float gapSoFar, bodySoFar;
+                pieceGap[piece] = pieceGap.TryGetValue(piece, out gapSoFar) ? Mathf.Min(gapSoFar, gap) : gap;
+                pieceBody[piece] = pieceBody.TryGetValue(piece, out bodySoFar) ? Mathf.Min(bodySoFar, bodyDistance[g]) : bodyDistance[g];
+            }
+
+            foreach (int g in floating)
+            {
+                int piece = island[g];
+                if (pieceGap[piece] <= maxGap && pieceGap[piece] < pieceBody[piece])
+                {
+                    weights[g] = (float[])weights[nearest[g]].Clone();
+                }
+            }
         }
 
         private static void Link(HashSet<int>[] neighbours, int a, int b)
