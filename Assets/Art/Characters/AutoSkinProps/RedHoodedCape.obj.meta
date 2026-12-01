@@ -121,6 +121,6 @@ ModelImporter:
   remapMaterialsIfMaterialImportModeIsNone: 0
   additionalBone: 0
   userData: CharacterCustomisationPotionRush.AutoSkin:{"Mode":0,"MaxInfluences":4,"MaxDistance":0.10000000149011612,"MaxNormalAngle":60.0,"SmoothIterations":50,"IgnoreDigitBones":true,"MinLimbShare":0.0,"IgnoredBones":"Head_M,
-    Wrist_L, Wrist_R","Position":{"x":0.0,"y":0.0,"z":0.0},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Scale":{"x":1.0,"y":1.0,"z":1.0}}
+    Wrist_L, Wrist_R","Position":{"x":0.006231082137674093,"y":-0.10151825845241547,"z":0.0005834997864440084},"Rotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"Scale":{"x":1.2704999446868897,"y":1.206974983215332,"z":1.100000023841858}}
   assetBundleName: 
   assetBundleVariant: 

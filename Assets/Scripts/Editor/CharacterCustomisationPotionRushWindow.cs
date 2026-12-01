@@ -35,6 +35,10 @@ namespace CharacterCustomisationPotionRush
         private string _autoSkinStatus;
         private MessageType _autoSkinStatusType = MessageType.Info;
 
+        [SerializeField] private CharacterCustomisationPotionRushPropAdjuster _adjuster;
+        private string _adjustStatus;
+        private MessageType _adjustStatusType = MessageType.Info;
+
         private readonly List<GameObject> _library = new List<GameObject>();
         private CharacterSwapPlan _plan;
         private CharacterSwapResult _lastResult;
@@ -71,20 +75,69 @@ namespace CharacterCustomisationPotionRush
 
             RefreshLibrary();
             Undo.undoRedoPerformed += OnUndoRedo;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            EditorSceneManager.sceneSaving += OnSceneSaving;
+            EditorSceneManager.sceneSaved += OnSceneSaved;
         }
 
         private void OnDisable()
         {
             Undo.undoRedoPerformed -= OnUndoRedo;
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            EditorSceneManager.sceneSaving -= OnSceneSaving;
+            EditorSceneManager.sceneSaved -= OnSceneSaved;
         }
 
         /// <summary>
-        /// The placement stand-in is never saved, but it should not outlive the window either. OnDisable is
-        /// not used for this because it also runs on every script reload.
+        /// The placement stand-in and the adjustment preview are never saved, but they should not outlive the
+        /// window either. OnDisable is not used for this because it also runs on every script reload.
         /// </summary>
         private void OnDestroy()
         {
             EndPlacement();
+            EndAdjustment();
+        }
+
+        private bool Adjusting
+        {
+            get { return _adjuster != null && _adjuster.IsActive; }
+        }
+
+        private void OnPlayModeChanged(PlayModeStateChange change)
+        {
+            if (change == PlayModeStateChange.ExitingEditMode && Adjusting)
+            {
+                EndAdjustment();
+                _adjustStatus = "Adjustment cancelled for Play mode.";
+                _adjustStatusType = MessageType.Info;
+            }
+        }
+
+        private void OnSceneSaving(UnityEngine.SceneManagement.Scene scene, string path)
+        {
+            if (Adjusting)
+            {
+                _adjuster.ShowWornWhileSaving(true);
+            }
+        }
+
+        private void OnSceneSaved(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (Adjusting)
+            {
+                _adjuster.ShowWornWhileSaving(false);
+            }
+        }
+
+        private void EndAdjustment()
+        {
+            if (_adjuster != null)
+            {
+                _adjuster.End();
+            }
+
+            _adjuster = null;
+            SceneView.RepaintAll();
         }
 
         private void OnUndoRedo()
@@ -353,6 +406,7 @@ namespace CharacterCustomisationPotionRush
             DrawClothingImport();
             DrawPropImport();
             DrawAutoSkinImport();
+            DrawAdjustment();
 
             CharacterSwapPlan plan = CurrentPlan();
             if (plan.Props.Count == 0)
@@ -406,6 +460,8 @@ namespace CharacterCustomisationPotionRush
                                 : prop.AttachBoneName,
                             EditorStyles.miniLabel,
                             GUILayout.Width(140f));
+
+                        DrawAdjustButton(prop.Name);
                     }
                 }
             }
@@ -612,6 +668,129 @@ namespace CharacterCustomisationPotionRush
 
             DrawAutoSkinStatus();
             DrawRebakeAllButton();
+        }
+
+        /// <summary>
+        /// "Adjust" next to an auto-skinned prop the character wears: move, rotate or scale it by hand on the
+        /// character, then re-skin it there.
+        /// </summary>
+        private void DrawAdjustButton(string propName)
+        {
+            CharacterPropLibraryEntry entry = _propLibrary != null && _propLibrary.Props != null
+                ? _propLibrary.Props.FirstOrDefault(p => p != null && p.Name == propName)
+                : null;
+            if (!CharacterCustomisationPotionRushAutoSkinner.IsAutoSkinned(entry))
+            {
+                GUILayout.Space(56f);
+                return;
+            }
+
+            bool worn = _target != null && _target.GetComponentsInChildren<SkinnedMeshRenderer>(true).Any(r => r.name == propName);
+            string tooltip = !worn
+                ? "Apply Swap first: the character does not wear this prop yet."
+                : entry.SourceAsset == null
+                    ? "Its source mesh is no longer in the project, so it cannot be re-skinned."
+                    : "Move, rotate or scale this prop on the character by typed amounts, then re-skin it in its new place.";
+            using (new EditorGUI.DisabledScope(Adjusting || !worn || entry.SourceAsset == null || EditorApplication.isPlaying))
+            {
+                if (GUILayout.Button(new GUIContent("Adjust", tooltip), EditorStyles.miniButton, GUILayout.Width(52f)))
+                {
+                    EndPlacement();
+                    string message;
+                    _adjuster = CharacterCustomisationPotionRushPropAdjuster.Begin(_target, entry, out message);
+                    _adjustStatus = message;
+                    _adjustStatusType = MessageType.Warning;
+                    GUIUtility.ExitGUI();
+                }
+            }
+        }
+
+        private void DrawAdjustment()
+        {
+            if (!Adjusting)
+            {
+                if (!string.IsNullOrEmpty(_adjustStatus))
+                {
+                    WrappedHelpBox(_adjustStatus, _adjustStatusType);
+                }
+
+                return;
+            }
+
+            EditorGUILayout.LabelField(string.Format("Adjust '{0}'", _adjuster.PropName), EditorStyles.boldLabel);
+            WrappedHelpBox(
+                "Amounts are from where the prop is now, in the character's own directions: +Y up, +Z forward, " +
+                "+X the character's right. Rotate and Scale turn around the prop's centre. The Scene view shows the result. " +
+                "Apply re-skins the prop there and keeps the place for re-bakes; Cancel leaves it as it was.",
+                MessageType.Info);
+
+            using (new EditorGUI.IndentLevelScope())
+            {
+                EditorGUI.BeginChangeCheck();
+                _adjuster.Move = EditorGUILayout.Vector3Field(
+                    new GUIContent("Move", "Distance to move, in the character's own units (before any scale on its root)."), _adjuster.Move);
+                _adjuster.Rotate = EditorGUILayout.Vector3Field(
+                    new GUIContent("Rotate", "Degrees to turn around the X (tip forward/back), Y (turn left/right) and Z (tilt sideways) axes."), _adjuster.Rotate);
+                _adjuster.Scale = EditorGUILayout.Vector3Field(
+                    new GUIContent("Scale", "Size multiplier per axis. 1 keeps the size."), _adjuster.Scale);
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.PrefixLabel(new GUIContent("Uniform scale", "Sets all three Scale values at once."));
+                    float uniform = EditorGUILayout.Slider(_adjuster.Scale.x, 0.25f, 3f);
+                    if (!Mathf.Approximately(uniform, _adjuster.Scale.x))
+                    {
+                        _adjuster.Scale = Vector3.one * uniform;
+                    }
+                }
+
+                if (EditorGUI.EndChangeCheck() && _adjuster.Refresh())
+                {
+                    SceneView.RepaintAll();
+                }
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(new GUIContent("Reset", "Back to no change.")))
+                {
+                    GUI.FocusControl(null);
+                    _adjuster.ResetValues();
+                    SceneView.RepaintAll();
+                }
+
+                if (GUILayout.Button(new GUIContent("Apply", "Re-skin the prop in its new place and keep that place.")))
+                {
+                    string report = _adjuster.Apply(ref _propLibrary, _options);
+                    _adjuster = null;
+                    _adjustStatus = report;
+                    _adjustStatusType = MessageType.Info;
+                    _plan = null;
+                    if (_autoSkinSource != null)
+                    {
+                        _autoSkinSettings = CharacterCustomisationPotionRushAutoSkinner.LoadSettings(_autoSkinSource);
+                    }
+
+                    SceneView.RepaintAll();
+                    GUIUtility.ExitGUI();
+                }
+
+                if (GUILayout.Button(new GUIContent("Cancel", "Leave the prop where it was.")))
+                {
+                    EndAdjustment();
+                    _adjustStatus = null;
+                    GUIUtility.ExitGUI();
+                }
+            }
+        }
+
+        /// <summary>A help box whose text wraps to the window instead of widening it.</summary>
+        private void WrappedHelpBox(string text, MessageType type)
+        {
+            using (new EditorGUILayout.VerticalScope(GUILayout.MaxWidth(position.width - 24f)))
+            {
+                EditorGUILayout.HelpBox(text, type);
+            }
         }
 
         private void DrawAutoSkinStatus()

@@ -619,6 +619,26 @@ namespace CharacterCustomisationPotionRush
                 return index;
             }
 
+            /// <summary>The nearest bone above <paramref name="bone"/> that the body uses, or -1.</summary>
+            public int ParentBone(int bone)
+            {
+                for (Transform t = Bones[bone].parent; t != null; t = t.parent)
+                {
+                    int index;
+                    if (_index.TryGetValue(t, out index))
+                    {
+                        return index;
+                    }
+                }
+
+                return -1;
+            }
+
+            public int BoneDepth(int bone)
+            {
+                return Depth(Bones[bone]);
+            }
+
             private static int Depth(Transform t)
             {
                 int depth = 0;
@@ -689,9 +709,10 @@ namespace CharacterCustomisationPotionRush
                         transform = toProp * renderer.transform.localToWorldMatrix
                     });
                     materials.Add(shared.Length == 0 ? null : shared[Mathf.Min(sub, shared.Length - 1)]);
-                }
 
-                vertexTotal += source.vertexCount;
+                    // CombineMeshes copies every vertex of the source once per submesh it takes.
+                    vertexTotal += source.vertexCount;
+                }
             }
 
             if (instances.Count == 0)
@@ -705,6 +726,7 @@ namespace CharacterCustomisationPotionRush
                 indexFormat = vertexTotal > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16
             };
             mesh.CombineMeshes(instances.ToArray(), false, true, false);
+            RemoveUnusedVertices(mesh);
 
             if (mesh.normals == null || mesh.normals.Length != mesh.vertexCount)
             {
@@ -712,6 +734,99 @@ namespace CharacterCustomisationPotionRush
             }
 
             return mesh;
+        }
+
+        /// <summary>
+        /// Drops the vertices no triangle uses. Combining a mesh one submesh at a time copies all of its vertices
+        /// for each submesh, so a three-material prop would otherwise carry each vertex three times.
+        /// </summary>
+        private static void RemoveUnusedVertices(Mesh mesh)
+        {
+            int count = mesh.vertexCount;
+            var triangles = new int[mesh.subMeshCount][];
+            var remap = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                remap[i] = -1;
+            }
+
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                triangles[s] = mesh.GetTriangles(s);
+                foreach (int index in triangles[s])
+                {
+                    remap[index] = 0;
+                }
+            }
+
+            int kept = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (remap[i] == 0)
+                {
+                    remap[i] = kept++;
+                }
+            }
+
+            if (kept == count)
+            {
+                return;
+            }
+
+            Vector3[] vertices = Kept(mesh.vertices, remap).ToArray();
+            Vector3[] normals = mesh.normals.Length == count ? Kept(mesh.normals, remap).ToArray() : null;
+            Vector4[] tangents = mesh.tangents.Length == count ? Kept(mesh.tangents, remap).ToArray() : null;
+            Color[] colors = mesh.colors.Length == count ? Kept(mesh.colors, remap).ToArray() : null;
+            var uvs = new List<Vector4>[8];
+            var uvDimensions = new int[8];
+            for (int channel = 0; channel < 8; channel++)
+            {
+                var attribute = (VertexAttribute)((int)VertexAttribute.TexCoord0 + channel);
+                if (!mesh.HasVertexAttribute(attribute))
+                {
+                    continue;
+                }
+
+                var values = new List<Vector4>();
+                mesh.GetUVs(channel, values);
+                uvs[channel] = Kept(values, remap).ToList();
+                uvDimensions[channel] = mesh.GetVertexAttributeDimension(attribute);
+            }
+
+            mesh.Clear();
+            mesh.indexFormat = kept > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+            mesh.vertices = vertices;
+            if (normals != null) mesh.normals = normals;
+            if (tangents != null) mesh.tangents = tangents;
+            if (colors != null) mesh.colors = colors;
+            for (int channel = 0; channel < 8; channel++)
+            {
+                if (uvs[channel] == null)
+                {
+                    continue;
+                }
+
+                switch (uvDimensions[channel])
+                {
+                    case 2: mesh.SetUVs(channel, uvs[channel].Select(v => (Vector2)v).ToList()); break;
+                    case 3: mesh.SetUVs(channel, uvs[channel].Select(v => (Vector3)v).ToList()); break;
+                    default: mesh.SetUVs(channel, uvs[channel]); break;
+                }
+            }
+
+            mesh.subMeshCount = triangles.Length;
+            for (int s = 0; s < triangles.Length; s++)
+            {
+                mesh.SetTriangles(triangles[s].Select(index => remap[index]).ToArray(), s, false);
+            }
+
+            mesh.RecalculateBounds();
+        }
+
+        /// <summary>The values whose vertex survives <paramref name="remap"/> (index >= 0), in order.</summary>
+        private static IEnumerable<T> Kept<T>(IEnumerable<T> values, int[] remap)
+        {
+            return values.Where((value, index) => remap[index] >= 0);
         }
 
         // ------------------------------------------------------------------------------------------------
@@ -974,6 +1089,12 @@ namespace CharacterCustomisationPotionRush
             {
                 case AutoSkinMode.Smooth:
                     Smooth(weights, adjacency, settings.SmoothIterations);
+                    KeepLimbsOffTheBody(weights, weldPositions, body, LimbJointFade * body.Height);
+
+                    // Smoothing blends each sewn-on piece into one average of the cloth beneath it, so where the
+                    // cloth's weights change quickly (a hem driven by the feet) the piece slides over the cloth and
+                    // sinks into it. Attaching again copies the cloth's final weights point by point.
+                    AttachSewnOnPieces(weldPositions, weights, distance, island, islandHasKnown, maxDistance);
                     break;
                 case AutoSkinMode.Rigid:
                     MakeRigid(weights, Enumerable.Repeat(0, count).ToArray(), 1, body);
@@ -982,6 +1103,12 @@ namespace CharacterCustomisationPotionRush
                     MakeRigid(weights, island, islandCount, body);
                     break;
             }
+
+            // 6b. Both faces of a thin double-sided piece (a cape and its lining, a hat brim's top and underside)
+            // must move as one. The inner face looks away from the skin, so it was filled in from its neighbours
+            // rather than copied, and ends up weighted differently from the face just outside it; in a strong
+            // pose the two then cross and the inner face shows through as a tear. It takes the outer face's weights.
+            ShareShellWeights(weldPositions, weldNormals, skinNormals, weights, ShellThickness * body.Height);
 
             // 7. Credit digits to their hand or foot, keep the strongest few influences, normalise.
             var used = new HashSet<int>();
@@ -1006,6 +1133,178 @@ namespace CharacterCustomisationPotionRush
                 InpaintedCount = inpainted,
                 IgnoredLimbs = ignoredLimbs.ToArray()
             };
+        }
+
+        /// <summary>
+        /// The thickest a double-sided piece can be and still have its two faces treated as one shell, as a
+        /// fraction of the body's height (about 2 cm on the base character).
+        /// </summary>
+        private const float ShellThickness = 0.015f;
+
+        /// <summary>
+        /// How far onto the body side of a limb's joint the limb's hold on the cloth fades out, as a fraction of
+        /// the body's height (about 5 cm on the base character).
+        /// </summary>
+        private const float LimbJointFade = 0.04f;
+
+        /// <summary>
+        /// Cloth on the body side of a limb's joint follows the bone above that joint instead of the limb. Heavy
+        /// smoothing spreads an upper arm's weight up over the shoulder to the collar, so the collar beside the
+        /// neck tilted with every arm swing and opened up to show the inside of the cloth. Each limb bone keeps
+        /// its full weight past the plane through its joint (square to the bone), and hands it to its parent
+        /// over <paramref name="fade"/> on the near side. Deepest bones go first, so weight an elbow gives up
+        /// can be passed on again by the shoulder. Bones of the root's own limb are left alone.
+        /// </summary>
+        private static void KeepLimbsOffTheBody(float[][] weights, List<Vector3> positions, Body body, float fade)
+        {
+            int boneCount = body.Bones.Count;
+            int rootLimb = body.Limb[body.RootBoneIndex];
+            var parent = new int[boneCount];
+            for (int b = 0; b < boneCount; b++)
+            {
+                parent[b] = body.ParentBone(b);
+            }
+
+            var joint = new Vector3[boneCount];
+            var axis = new Vector3[boneCount];
+            var bones = new List<int>();
+            for (int b = 0; b < boneCount; b++)
+            {
+                if (parent[b] < 0 || body.Effective[b] != b || body.Limb[b] == rootLimb)
+                {
+                    continue;
+                }
+
+                int bone = b;
+                int[] children = Enumerable.Range(0, boneCount)
+                    .Where(c => parent[c] == bone && body.Effective[c] == c && body.Limb[c] == body.Limb[bone])
+                    .ToArray();
+                if (children.Length != 1)
+                {
+                    continue;
+                }
+
+                joint[b] = body.Pose[b].MultiplyPoint3x4(Vector3.zero);
+                Vector3 along = body.Pose[children[0]].MultiplyPoint3x4(Vector3.zero) - joint[b];
+                if (along.sqrMagnitude < 1e-8f)
+                {
+                    continue;
+                }
+
+                axis[b] = along.normalized;
+                bones.Add(b);
+            }
+
+            bones.Sort((a, b) => body.BoneDepth(b).CompareTo(body.BoneDepth(a)));
+            for (int v = 0; v < weights.Length; v++)
+            {
+                foreach (int b in bones)
+                {
+                    float w = weights[v][b];
+                    if (w <= 0f)
+                    {
+                        continue;
+                    }
+
+                    float side = Vector3.Dot(positions[v] - joint[b], axis[b]);
+                    if (side >= 0f)
+                    {
+                        continue;
+                    }
+
+                    float moved = w * (1f - Mathf.SmoothStep(0f, 1f, 1f + side / fade));
+                    weights[v][b] -= moved;
+                    weights[v][parent[b]] += moved;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gives every vertex on the inner face of a thin shell (its normal looks away from the skin it sits on)
+        /// the weights of the nearest outer-face vertex facing the other way, within <paramref name="thickness"/>.
+        /// Single-sided props have no such pairs and are left alone. Returns how many vertices were matched.
+        /// </summary>
+        private static int ShareShellWeights(List<Vector3> positions, List<Vector3> normals, Vector3[] skinNormals,
+            float[][] weights, float thickness)
+        {
+            int count = positions.Count;
+            var unit = new Vector3[count];
+            for (int g = 0; g < count; g++)
+            {
+                unit[g] = normals[g].sqrMagnitude > 1e-12f ? normals[g].normalized : Vector3.zero;
+            }
+
+            Func<Vector3, Vector3Int> cellOf = p => new Vector3Int(
+                Mathf.FloorToInt(p.x / thickness), Mathf.FloorToInt(p.y / thickness), Mathf.FloorToInt(p.z / thickness));
+
+            // Outer-face vertices, bucketed by position.
+            var grid = new Dictionary<Vector3Int, List<int>>();
+            for (int g = 0; g < count; g++)
+            {
+                if (unit[g] == Vector3.zero || Vector3.Dot(unit[g], skinNormals[g]) <= 0f)
+                {
+                    continue;
+                }
+
+                List<int> bucket;
+                Vector3Int cell = cellOf(positions[g]);
+                if (!grid.TryGetValue(cell, out bucket))
+                {
+                    grid[cell] = bucket = new List<int>();
+                }
+
+                bucket.Add(g);
+            }
+
+            // Copy from the outer faces into a new array first, so no vertex copies an already copied one.
+            var source = new int[count];
+            int matched = 0;
+            for (int g = 0; g < count; g++)
+            {
+                source[g] = -1;
+                if (unit[g] == Vector3.zero || Vector3.Dot(unit[g], skinNormals[g]) >= 0f)
+                {
+                    continue;
+                }
+
+                Vector3Int cell = cellOf(positions[g]);
+                float best = thickness * thickness;
+                for (int x = -1; x <= 1; x++)
+                {
+                    for (int y = -1; y <= 1; y++)
+                    {
+                        for (int z = -1; z <= 1; z++)
+                        {
+                            List<int> bucket;
+                            if (!grid.TryGetValue(cell + new Vector3Int(x, y, z), out bucket))
+                            {
+                                continue;
+                            }
+
+                            foreach (int h in bucket)
+                            {
+                                float d = (positions[h] - positions[g]).sqrMagnitude;
+                                if (d < best && Vector3.Dot(unit[h], unit[g]) < -0.5f)
+                                {
+                                    best = d;
+                                    source[g] = h;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            for (int g = 0; g < count; g++)
+            {
+                if (source[g] >= 0)
+                {
+                    weights[g] = (float[])weights[source[g]].Clone();
+                    matched++;
+                }
+            }
+
+            return matched;
         }
 
         /// <summary>Per body bone: true when it, or a bone above it, is named in <paramref name="ignoredBones"/>.</summary>
@@ -1082,10 +1381,23 @@ namespace CharacterCustomisationPotionRush
                 pieceBody[piece] = pieceBody.TryGetValue(piece, out bodySoFar) ? Mathf.Min(bodySoFar, bodyDistance[g]) : bodyDistance[g];
             }
 
+            // A piece whose only nearby skin belongs to ignored bones (a hood rolled round the neck when the head
+            // is ignored) has nothing on the body to follow, and would otherwise fall back to the root bone and
+            // part from the cloth it sits on as soon as the chest moves. It follows that cloth even when it is
+            // also touching the body.
+            var pieceHasWeights = new HashSet<int>();
+            foreach (int g in floating)
+            {
+                if (weights[g] != null && weights[g].Sum() > 1e-4f)
+                {
+                    pieceHasWeights.Add(island[g]);
+                }
+            }
+
             foreach (int g in floating)
             {
                 int piece = island[g];
-                if (pieceGap[piece] <= maxGap && pieceGap[piece] < pieceBody[piece])
+                if (pieceGap[piece] <= maxGap && (pieceGap[piece] < pieceBody[piece] || !pieceHasWeights.Contains(piece)))
                 {
                     weights[g] = (float[])weights[nearest[g]].Clone();
                 }
