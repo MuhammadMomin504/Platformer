@@ -8,11 +8,15 @@ public class InputManager : MonoBehaviour
     public static bool right = false;
     public static bool enter = false;
     public static bool jump = false;
+    public static bool forward = false;
+    public static bool backward = false;
     public static bool mouseClicked = false;
-    
-    
+
+
     private bool leftButton = false;
     private bool rightButton = false;
+    private bool forwardButton = false;
+    private bool backwardButton = false;
     private bool enterButton = false;
     private bool jumpButton = false;
     private bool mouseButton = false;
@@ -47,9 +51,17 @@ public class InputManager : MonoBehaviour
         {
             leftButton = true;
         }
-        if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.Space))
+        if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.Space))
         {
             jumpButton = true;
+        }
+        if (Input.GetKeyDown(KeyCode.W))
+        {
+            forwardButton = true;
+        }
+        if (Input.GetKeyDown(KeyCode.S))
+        {
+            backwardButton = true;
         }
         if (Input.GetKeyDown(KeyCode.E) )
         {
@@ -64,9 +76,17 @@ public class InputManager : MonoBehaviour
         {
             leftButton = false;
         }
-        if (Input.GetKeyUp(KeyCode.UpArrow) || Input.GetKeyUp(KeyCode.W))
+        if (Input.GetKeyUp(KeyCode.UpArrow) || Input.GetKeyUp(KeyCode.Space))
         {
             jumpButton = false;
+        }
+        if (Input.GetKeyUp(KeyCode.W))
+        {
+            forwardButton = false;
+        }
+        if (Input.GetKeyUp(KeyCode.S))
+        {
+            backwardButton = false;
         }
         if (Input.GetKeyUp(KeyCode.E))
         {
@@ -93,6 +113,9 @@ public class InputManager : MonoBehaviour
         right = rightFloat > 0.05f;
         enter = enterFloat > 0.05f;
         jump = jumpFloat > 0.05f;
+        // Held-key inputs (no decay needed: they stay true while the key is down).
+        forward = forwardButton;
+        backward = backwardButton;
         mouseClicked = mouseClickedFloat > 0.05f;
     }
     
@@ -109,6 +132,8 @@ public class InputManager : MonoBehaviour
         {
             leftButton = false;
             rightButton = false;
+            forwardButton = false;
+            backwardButton = false;
             jumpButton = false;
             enterButton = false;
             mouseButton = false;

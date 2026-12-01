@@ -19,6 +19,8 @@ public class PlayerController : MonoBehaviour
     private AnimationController myAnimationController = default;
     private bool leftInput = false;
     private bool rightInput = false;
+    private bool forwardInput = false;
+    private bool backwardInput = false;
     private bool jumpInput = false;
     private Vector3 wantedPosition = default;
     private float currentMovementSpeed = 0f;
@@ -70,20 +72,20 @@ public class PlayerController : MonoBehaviour
         
         leftInput = InputManager.left;
         rightInput = InputManager.right;
+        forwardInput = InputManager.forward;
+        backwardInput = InputManager.backward;
         jumpInput = InputManager.jump;
-        
+
         if (rightInput)
-        {
             wantedPosition.x = 1f;
-            FlipDirection(true);
-
-        }
         if (leftInput)
-        {
             wantedPosition.x = -1f;
-            FlipDirection(false);
+        if (forwardInput)
+            wantedPosition.z = 1f;
+        if (backwardInput)
+            wantedPosition.z = -1f;
 
-        }
+        FaceMoveDirection();
         
         if (!isPushing)
         {
@@ -196,11 +198,14 @@ public class PlayerController : MonoBehaviour
         }
         
         if (!rightInput && !leftInput)
-        {
+            wantedPosition.x = 0f;
+        if (!forwardInput && !backwardInput)
+            wantedPosition.z = 0f;
+        if (wantedPosition.x == 0f && wantedPosition.z == 0f)
             wantedPosition = Vector3.zero;
-        }
-        
-        Vector3 horizontalDir = new Vector3(wantedPosition.x, 0f, 0f);
+
+        // Normalized so diagonal movement isn't faster than straight movement.
+        Vector3 horizontalDir = Vector3.ClampMagnitude(new Vector3(wantedPosition.x, 0f, wantedPosition.z), 1f);
         Vector3 horizontalMove = horizontalDir * currentMovementSpeed * Time.deltaTime;
         
         transform.position += horizontalMove + (verticalMove);
@@ -209,12 +214,16 @@ public class PlayerController : MonoBehaviour
     private void ThrowRayCast()
     {
         int layer = 1 << Constants.Layers.Pushable;
-        
-        float offsetX = wantedPosition.x > 0 ? 0.1f : -0.1f;
+
+        Vector3 direction = new Vector3(wantedPosition.x, 0f, wantedPosition.z).normalized;
+        if (direction == Vector3.zero)
+        {
+            isPushing = false;
+            return;
+        }
 
         // Vector3 origin = transform.position + new Vector3(0f, 1f, 0f);
         Vector3 origin = transform.position + new Vector3(0.0f, 0.2f, 0f);
-        Vector3 direction = Vector3.right * wantedPosition.x; // X direction (right)
         float rayDistance = 0.4f;
 
         //Debug.DrawRay(origin, direction * rayDistance, Color.red);
@@ -222,8 +231,7 @@ public class PlayerController : MonoBehaviour
         // Perform the raycast
         if (Physics.Raycast(origin, direction, out RaycastHit hit, rayDistance, layer))
         {
-            Vector3 targetVisualOffset = visualOffsetWhenPushing;
-            targetVisualOffset.x *= -wantedPosition.x;
+            Vector3 targetVisualOffset = -direction * visualOffsetWhenPushing.magnitude;
             playerMesh.localPosition = Vector3.Lerp(playerMesh.localPosition, targetVisualOffset, Time.deltaTime * 10f);;
             
             isPushing = true;
@@ -233,8 +241,8 @@ public class PlayerController : MonoBehaviour
             Rigidbody rb = hit.collider.GetComponent<Rigidbody>();
             if (rb != null)
             {
-                // Apply a push force along the X-axis
-                rb.AddForce(Vector3.right * (wantedPosition.x * 12f), ForceMode.Force);
+                // Apply a push force along the movement direction
+                rb.AddForce(direction * 12f, ForceMode.Force);
             }
         }
         else
@@ -258,12 +266,14 @@ public class PlayerController : MonoBehaviour
             myAnimationController.PlayPush(true);
     }
 
-    private void FlipDirection(bool isTurnRight)
+    // Rotates the mesh to face the current input direction:
+    // right = 90°, left = -90°, forward (+Z) = 0°, backward (-Z) = 180°, diagonals in between.
+    private void FaceMoveDirection()
     {
-        if(isTurnRight)
-            playerMesh.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-        else
-            playerMesh.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+        Vector3 facing = new Vector3(wantedPosition.x, 0f, wantedPosition.z);
+        if (facing == Vector3.zero)
+            return;
+        playerMesh.transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
     }
     
     public void PlayDanceAnimation()

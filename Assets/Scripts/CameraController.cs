@@ -24,7 +24,9 @@ public class CameraController : MonoBehaviour
     private float rotationX = 0f;
     private float rotationY = 0f;
     private Vector3 currentPosition = default;
-    
+    private float zOffsetFromPlayer = 0f;
+    private bool hasZOffset = false;
+
     private void Awake()
     {
         if(!instance)
@@ -47,9 +49,19 @@ public class CameraController : MonoBehaviour
     {
         if (GameplayManager.instance && GameplayManager.instance.PlayerTransform != null)
         {
-            // Calculate target position (follow player on X axis, keep Y and Z fixed)
-            Vector3 targetPosition = GameplayManager.instance.PlayerTransform.position;
-            targetPosition.z = currentPosition.z; // Keep current Z position
+            Vector3 playerPosition = GameplayManager.instance.PlayerTransform.position;
+
+            // Remember the starting Z distance to the player so forward/backward
+            // movement keeps the same framing.
+            if (!hasZOffset)
+            {
+                zOffsetFromPlayer = currentPosition.z - playerPosition.z;
+                hasZOffset = true;
+            }
+
+            // Calculate target position (follow player on X and Z axes, keep Y fixed)
+            Vector3 targetPosition = playerPosition;
+            targetPosition.z = playerPosition.z + zOffsetFromPlayer;
             targetPosition.y = currentPosition.y; // Keep current Y position
 
             // Smoothly interpolate to target position
