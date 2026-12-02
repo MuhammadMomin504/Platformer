@@ -23,6 +23,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: character_animations_01
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Spine1_M
     LocalPosition: {x: 0.13018654, y: 0.18295181, z: 0.05595908}
     LocalRotation: {x: -0.25914392, y: 0.28542203, z: 0.6413996, w: 0.66331387}
@@ -43,6 +44,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: character_animations_01
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Spine1_M
     LocalPosition: {x: 0.11935772, y: 0.14108747, z: -0.07635253}
     LocalRotation: {x: -0.64410293, y: 0.14822483, z: 0.7290774, w: -0.17778347}
@@ -63,6 +65,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: character_animations_01
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Spine1_M
     LocalPosition: {x: -0.022710495, y: 0.022270441, z: 0.009580993}
     LocalRotation: {x: -0.48530346, y: 0.51427686, z: 0.48530346, w: 0.51427674}
@@ -83,6 +86,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: character_animations_01
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: 0.0005851541, y: -0.0046098754, z: 0.0012140553}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -103,6 +107,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: character_animations_01
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: -0.0017847602, y: 0.0011214865, z: 0.0038804584}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -123,6 +128,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: character_animations_01
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: 0.002429252, y: 0.0005079163, z: -0.00044717896}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -143,6 +149,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: character_animations_01
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: 0.0074372357, y: -0.036798246, z: 0.012140267}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -163,6 +170,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: character_animations_01
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: -0.002771958, y: -0.000089020185, z: 0.0037212365}
     LocalRotation: {x: 0, y: -0, z: -0, w: 1}
@@ -222,6 +230,7 @@ MonoBehaviour:
     RootBoneName: Root_M
     SourceModelName: Auto-skinned
     SourceAsset: {fileID: 919132149155446097, guid: 2f1854b21e4930f4385c173dadd004cc, type: 3}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Root_M
     LocalPosition: {x: 0.51818144, y: -0.030561805, z: 0.011553429}
     LocalRotation: {x: -0.5191266, y: 0.56408066, z: 0.4428873, w: 0.46494254}
@@ -242,6 +251,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: Added prop
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Wrist_R
     LocalPosition: {x: 0, y: 0, z: 0}
     LocalRotation: {x: 0.48412555, y: 0.8614666, z: -0.03479367, w: 0.14928861}
@@ -262,6 +272,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: Added prop
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Wrist_R
     LocalPosition: {x: -0.087569505, y: 0.021389686, z: -0.08061493}
     LocalRotation: {x: 0.48404503, y: 0.8615833, z: -0.03475376, w: 0.14888504}
@@ -282,6 +293,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: Added prop
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: ShoulderPart1_R
     LocalPosition: {x: 0.17823559, y: 0.121133074, z: -0.8153325}
     LocalRotation: {x: -0.81565505, y: -0.5207067, z: -0.113083884, w: -0.22535183}
@@ -343,6 +355,7 @@ MonoBehaviour:
     RootBoneName: Root_M
     SourceModelName: Auto-skinned
     SourceAsset: {fileID: 919132149155446097, guid: cae52975834a11d4b9aa5d26fae17994, type: 3}
+    BaseCharacter: {fileID: 919132149155446097, guid: 1ac83055781044f1caea8ef752fe4d3e, type: 3}
     AttachBoneName: Root_M
     LocalPosition: {x: 0.61930424, y: -0.038047735, z: 0.0035997664}
     LocalRotation: {x: -0.5191266, y: 0.56408066, z: 0.44288728, w: 0.46494249}
@@ -366,6 +379,7 @@ MonoBehaviour:
     RootBoneName: Root_M
     SourceModelName: Auto-skinned
     SourceAsset: {fileID: 919132149155446097, guid: 65268b457f9982f44b6407a944ad6b96, type: 3}
+    BaseCharacter: {fileID: 919132149155446097, guid: 1ac83055781044f1caea8ef752fe4d3e, type: 3}
     AttachBoneName: Root_M
     LocalPosition: {x: 0.51818144, y: -0.030561805, z: 0.011553429}
     LocalRotation: {x: -0.5191266, y: 0.56408066, z: 0.4428873, w: 0.46494254}
@@ -389,6 +403,7 @@ MonoBehaviour:
     RootBoneName: Root_M
     SourceModelName: Auto-skinned
     SourceAsset: {fileID: 5715164799590108063, guid: 6f20c02930bcbc74ead0e3270fd1ad20, type: 3}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Root_M
     LocalPosition: {x: -0.07316215, y: 0.118856035, z: -0.21470302}
     LocalRotation: {x: 0.4024358, y: -0.5000422, z: 0.48540878, w: 0.5936173}
@@ -414,6 +429,7 @@ MonoBehaviour:
     RootBoneName: Root_M
     SourceModelName: Auto-skinned
     SourceAsset: {fileID: 919132149155446097, guid: 978b66fce61039649aa018bb673a20d9, type: 3}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Root_M
     LocalPosition: {x: 0.2242562, y: -0.010403231, z: 0.015595964}
     LocalRotation: {x: -0.5191268, y: 0.56408066, z: 0.44288716, w: 0.46494237}
@@ -434,6 +450,7 @@ MonoBehaviour:
     RootBoneName: 
     SourceModelName: Added prop
     SourceAsset: {fileID: 0}
+    BaseCharacter: {fileID: 0}
     AttachBoneName: Head_M
     LocalPosition: {x: -0.6946908, y: -0.44790268, z: -0.25159734}
     LocalRotation: {x: -0.5417158, y: 0.44475505, z: 0.5464667, w: 0.45837882}
@@ -444,3 +461,4 @@ MonoBehaviour:
     Quality: 0
     UpdateWhenOffscreen: 0
     SkinnedMotionVectors: 1
+  BaseCharacter: {fileID: 919132149155446097, guid: 1ac83055781044f1caea8ef752fe4d3e, type: 3}

@@ -8,6 +8,13 @@ namespace CharacterCustomisationPotionRush
     public class CharacterPropLibrary : ScriptableObject
     {
         public List<CharacterPropLibraryEntry> Props = new List<CharacterPropLibraryEntry>();
+
+        /// <summary>
+        /// The rigged character (model or prefab) that static meshes are auto-skinned to when they do not name
+        /// one of their own, for example meshes dropped into the auto-skin folder. Set from the Character
+        /// Customisation tool; the last character chosen there becomes the default.
+        /// </summary>
+        public GameObject BaseCharacter;
     }
 
     [Serializable]
@@ -40,6 +47,9 @@ namespace CharacterCustomisationPotionRush
         /// re-baked when the source or its settings change.
         /// </summary>
         public GameObject SourceAsset;
+
+        /// <summary>For auto-skinned props: the rigged character the weights were copied from, which it fits best.</summary>
+        public GameObject BaseCharacter;
 
         public string AttachBoneName;
         public Vector3 LocalPosition;

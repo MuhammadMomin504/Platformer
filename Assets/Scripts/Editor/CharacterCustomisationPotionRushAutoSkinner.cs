@@ -60,6 +60,12 @@ namespace CharacterCustomisationPotionRush
         /// </summary>
         public string IgnoredBones = string.Empty;
 
+        /// <summary>
+        /// Asset GUID of the rigged character the prop is skinned to. Empty = the prop library's default base
+        /// character.
+        /// </summary>
+        public string BaseCharacterGuid = string.Empty;
+
         /// <summary>Where the prop sits relative to the base character's root. Identity = the prop was modelled in the character's own space.</summary>
         public Vector3 Position = Vector3.zero;
         public Quaternion Rotation = Quaternion.identity;
@@ -220,16 +226,25 @@ namespace CharacterCustomisationPotionRush
             settings = settings != null ? settings.Clone() : new AutoSkinSettings();
             settings.Sanitise();
 
-            GameObject baseCharacter = AssetDatabase.LoadAssetAtPath<GameObject>(
-                CharacterCustomisationPotionRushPropExtractor.SourceModelPath);
+            if (library == null)
+            {
+                library = AssetDatabase.LoadAssetAtPath<CharacterPropLibrary>(
+                    CharacterCustomisationPotionRushPropExtractor.LibraryAssetPath);
+            }
+
+            GameObject baseCharacter = ResolveBaseCharacter(settings, library);
             if (baseCharacter == null)
             {
-                report = string.Format("The base character '{0}' could not be loaded.",
-                    CharacterCustomisationPotionRushPropExtractor.SourceModelPath);
+                report = string.Format(
+                    "No character to skin '{0}' to. Pick a rigged character under 'Skin to character' in the Character Customisation tool.",
+                    prop.name);
                 return null;
             }
 
-            Body body = Body.Build(baseCharacter, settings.IgnoreDigitBones, out report);
+            var propNames = new HashSet<string>(
+                library != null ? library.Props.Where(p => p != null && !string.IsNullOrEmpty(p.Name)).Select(p => p.Name) : Enumerable.Empty<string>(),
+                StringComparer.OrdinalIgnoreCase);
+            Body body = Body.Build(baseCharacter, settings.IgnoreDigitBones, propNames, out report);
             if (body == null)
             {
                 return null;
@@ -273,6 +288,7 @@ namespace CharacterCustomisationPotionRush
                 IsSkinnedMesh = true,
                 SkinnedMesh = meshAsset,
                 SourceAsset = EditorUtility.IsPersistent(prop) ? prop : null,
+                BaseCharacter = baseCharacter,
                 Materials = materials.ToArray(),
                 BoneNames = usedBones.Select(bone => bone.name).ToArray(),
                 BoneParentNames = usedBones.Select(CharacterCustomisationPotionRushPropExtractor.DescribeAncestors).ToArray(),
@@ -291,6 +307,11 @@ namespace CharacterCustomisationPotionRush
             };
 
             Undo.RecordObject(library, "Auto-skin prop");
+            if (library.BaseCharacter == null)
+            {
+                library.BaseCharacter = baseCharacter;
+            }
+
             int existing = library.Props.FindIndex(p => p != null && p.Name == entry.Name);
             if (existing >= 0)
             {
@@ -305,20 +326,77 @@ namespace CharacterCustomisationPotionRush
             AssetDatabase.SaveAssets();
 
             report = string.Format(
-                "'{0}' auto-skinned ({1}): {2} vertices on {3} bone(s) [{4}]. {5} vertices copied straight from the body, {6} filled in from their neighbours.",
+                "'{0}' auto-skinned to '{7}' ({1}): {2} vertices on {3} bone(s) [{4}]. {5} vertices copied straight from the body, {6} filled in from their neighbours.",
                 prop.name,
                 ObjectNames.NicifyVariableName(settings.Mode.ToString()),
                 meshAsset.vertexCount,
                 usedBones.Length,
                 string.Join(", ", entry.BoneNames.Take(6).ToArray()) + (usedBones.Length > 6 ? ", ..." : string.Empty),
                 skin.ConfidentCount,
-                skin.InpaintedCount);
+                skin.InpaintedCount,
+                baseCharacter.name);
             if (skin.IgnoredLimbs.Length > 0)
             {
                 report += string.Format(" Ignored limbs that only touch it from one side: {0}.", string.Join(", ", skin.IgnoredLimbs));
             }
 
             return entry;
+        }
+
+        /// <summary>
+        /// The rigged character a prop is skinned to: the one its settings name, else the library's default.
+        /// Null when neither is set or the asset is gone.
+        /// </summary>
+        public static GameObject ResolveBaseCharacter(AutoSkinSettings settings, CharacterPropLibrary library)
+        {
+            if (settings != null && !string.IsNullOrEmpty(settings.BaseCharacterGuid))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(settings.BaseCharacterGuid);
+                GameObject named = string.IsNullOrEmpty(path) ? null : AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (named != null)
+                {
+                    return named;
+                }
+            }
+
+            return library != null && library.BaseCharacter != null ? library.BaseCharacter : null;
+        }
+
+        /// <summary>The asset GUID to store for a base character, or empty for one that is not an asset.</summary>
+        public static string GuidOf(GameObject character)
+        {
+            string path = character != null && EditorUtility.IsPersistent(character) ? AssetDatabase.GetAssetPath(character) : null;
+            return string.IsNullOrEmpty(path) ? string.Empty : AssetDatabase.AssetPathToGUID(path);
+        }
+
+        /// <summary>
+        /// The model or prefab asset a character in the scene was made from (the FBX of a character placed
+        /// straight from it, even inside another prefab), or the character itself when it is already an asset.
+        /// Null for a character that is not linked to any asset.
+        /// </summary>
+        public static GameObject ModelAssetOf(GameObject character)
+        {
+            if (character == null)
+            {
+                return null;
+            }
+
+            if (EditorUtility.IsPersistent(character))
+            {
+                return character.transform.root.gameObject;
+            }
+
+            GameObject source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(character);
+            return source != null && source.transform.parent == null ? source : null;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="character"/> can be auto-skinned to: it has skinned meshes with bones.
+        /// </summary>
+        public static bool IsRigged(GameObject character)
+        {
+            return character != null && character.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Any(r => r.sharedMesh != null && r.bones != null && r.bones.Length > 0);
         }
 
         /// <summary>Re-bakes every auto-skinned entry whose source FBX is still in the project.</summary>
@@ -403,17 +481,30 @@ namespace CharacterCustomisationPotionRush
 
             private readonly Dictionary<Transform, int> _index = new Dictionary<Transform, int>();
 
-            public static Body Build(GameObject baseCharacter, bool ignoreDigits, out string report)
+            /// <summary>
+            /// The body is every skinned mesh of <paramref name="baseCharacter"/> except props it wears: meshes
+            /// named after entries of the prop library (<paramref name="propNames"/>) or made by this tool. When
+            /// the character is split into named body parts (arms, head, legs, torso, body), only those are used,
+            /// so clothing modelled into the character does not count as skin.
+            /// </summary>
+            public static Body Build(GameObject baseCharacter, bool ignoreDigits, ICollection<string> propNames, out string report)
             {
                 report = null;
-                List<SkinnedMeshRenderer> parts = baseCharacter
+                List<SkinnedMeshRenderer> rigged = baseCharacter
                     .GetComponentsInChildren<SkinnedMeshRenderer>(true)
                     .Where(r => r.sharedMesh != null && r.bones != null && r.bones.Length > 0 &&
-                                !CharacterCustomisationPotionRushPropExtractor.IsOptionalSkinnedProp(r.name))
+                                (propNames == null || !propNames.Contains(r.name)) &&
+                                !r.sharedMesh.name.Contains("__autoskin") && !r.sharedMesh.name.Contains("__on_"))
                     .ToList();
+                List<SkinnedMeshRenderer> bodyParts = rigged
+                    .Where(r => !CharacterCustomisationPotionRushPropExtractor.IsOptionalSkinnedProp(r.name))
+                    .ToList();
+                List<SkinnedMeshRenderer> parts = bodyParts.Count > 0 ? bodyParts : rigged;
                 if (parts.Count == 0)
                 {
-                    report = string.Format("'{0}' has no body meshes (arms, head, legs, torso) to copy weights from.", baseCharacter.name);
+                    report = string.Format(
+                        "'{0}' has no skinned body mesh to copy weights from. Pick a rigged character (a model or prefab with Skinned Mesh Renderers).",
+                        baseCharacter.name);
                     return null;
                 }
 
@@ -1307,7 +1398,10 @@ namespace CharacterCustomisationPotionRush
             return matched;
         }
 
-        /// <summary>Per body bone: true when it, or a bone above it, is named in <paramref name="ignoredBones"/>.</summary>
+        /// <summary>
+        /// Per body bone: true when it, or a bone above it, is named in <paramref name="ignoredBones"/>. Names
+        /// are matched the way props are bound to a skeleton, so "Head_M" also finds a Mixamo "mixamorig:Head".
+        /// </summary>
         private static bool[] ExcludedBones(Body body, string ignoredBones)
         {
             var result = new bool[body.Bones.Count];
@@ -1316,15 +1410,27 @@ namespace CharacterCustomisationPotionRush
                 return result;
             }
 
-            var names = new HashSet<string>(
-                ignoredBones.Split(',').Select(n => n.Trim()).Where(n => n.Length > 0),
-                StringComparer.OrdinalIgnoreCase);
+            var skeleton = new BoneMap(null, true);
+            foreach (Transform bone in body.Bones)
+            {
+                for (Transform t = bone; t != null; t = t.parent)
+                {
+                    skeleton.Add(t);
+                }
+            }
+
+            var ignored = new HashSet<Transform>(
+                ignoredBones.Split(',')
+                    .Select(n => n.Trim())
+                    .Where(n => n.Length > 0)
+                    .Select(skeleton.Find)
+                    .Where(t => t != null));
 
             for (int b = 0; b < body.Bones.Count; b++)
             {
                 for (Transform t = body.Bones[b]; t != null; t = t.parent)
                 {
-                    if (names.Contains(t.name))
+                    if (ignored.Contains(t))
                     {
                         result[b] = true;
                         break;

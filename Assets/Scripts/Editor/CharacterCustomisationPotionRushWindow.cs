@@ -28,6 +28,7 @@ namespace CharacterCustomisationPotionRush
         private string _propStatus;
 
         [SerializeField] private GameObject _autoSkinSource;
+        [SerializeField] private GameObject _autoSkinBase;
         [SerializeField] private AutoSkinSettings _autoSkinSettings = new AutoSkinSettings();
         [SerializeField] private bool _showAutoSkinAdvanced;
         [SerializeField] private GameObject _placementGhost;
@@ -395,11 +396,22 @@ namespace CharacterCustomisationPotionRush
                         : "No extracted prop library is assigned.",
                     _propLibrary != null ? MessageType.Info : MessageType.Warning);
 
-                if (GUILayout.Button("Extract from reference FBX", GUILayout.Width(160f), GUILayout.Height(36f)))
+                GameObject extractFrom = CharacterCustomisationPotionRushAutoSkinner.ModelAssetOf(_target);
+                if (extractFrom == null && _propLibrary != null && _propLibrary.BaseCharacter != null)
                 {
-                    _propLibrary = CharacterCustomisationPotionRushPropExtractor.Extract(
-                        CharacterCustomisationPotionRushPropExtractor.SourceModelPath);
-                    _plan = null;
+                    extractFrom = _propLibrary.BaseCharacter;
+                }
+                using (new EditorGUI.DisabledScope(extractFrom == null))
+                {
+                    if (GUILayout.Button(
+                            new GUIContent("Extract from character", extractFrom != null
+                                ? string.Format("Adds the props and optional clothing modelled into '{0}' to the library.", extractFrom.name)
+                                : "Pick a target character made from a model or prefab first."),
+                            GUILayout.Width(160f), GUILayout.Height(36f)))
+                    {
+                        _propLibrary = CharacterCustomisationPotionRushPropExtractor.Extract(AssetDatabase.GetAssetPath(extractFrom));
+                        _plan = null;
+                    }
                 }
             }
 
@@ -563,6 +575,7 @@ namespace CharacterCustomisationPotionRush
                 EndPlacement();
                 _autoSkinStatus = null;
                 _autoSkinSettings = CharacterCustomisationPotionRushAutoSkinner.LoadSettings(_autoSkinSource);
+                _autoSkinBase = CharacterCustomisationPotionRushAutoSkinner.ResolveBaseCharacter(_autoSkinSettings, _propLibrary) ?? _autoSkinBase;
             }
 
             if (_autoSkinSource == null)
@@ -574,6 +587,8 @@ namespace CharacterCustomisationPotionRush
 
             using (new EditorGUI.IndentLevelScope())
             {
+                DrawAutoSkinBase();
+
                 _autoSkinSettings.Mode = (AutoSkinMode)EditorGUILayout.EnumPopup(
                     new GUIContent("Mode",
                         "Smooth: bends with the body like cloth (cape, robe, scarf).\n" +
@@ -659,15 +674,66 @@ namespace CharacterCustomisationPotionRush
                         }
                     }
 
-                    if (GUILayout.Button(new GUIContent("Bake & Add", "Skin the mesh to the skeleton, add it to the prop library and put it on the target character."), GUILayout.Width(90f)))
+                    using (new EditorGUI.DisabledScope(!CharacterCustomisationPotionRushAutoSkinner.IsRigged(_autoSkinBase)))
                     {
-                        BakeAutoSkinProp();
+                        if (GUILayout.Button(new GUIContent("Bake & Add", "Skin the mesh to the chosen character's skeleton, add it to the prop library and put it on the target character."), GUILayout.Width(90f)))
+                        {
+                            BakeAutoSkinProp();
+                        }
                     }
                 }
             }
 
             DrawAutoSkinStatus();
             DrawRebakeAllButton();
+        }
+
+        /// <summary>
+        /// The rigged character the mesh is skinned to: its weights are copied from that character's body, so
+        /// the prop fits it best. Any model or prefab with Skinned Mesh Renderers will do.
+        /// </summary>
+        private void DrawAutoSkinBase()
+        {
+            if (_autoSkinBase == null)
+            {
+                _autoSkinBase = _propLibrary != null && _propLibrary.BaseCharacter != null
+                    ? _propLibrary.BaseCharacter
+                    : CharacterCustomisationPotionRushAutoSkinner.ModelAssetOf(_target);
+            }
+
+            GameObject targetModel = CharacterCustomisationPotionRushAutoSkinner.ModelAssetOf(_target);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                _autoSkinBase = (GameObject)EditorGUILayout.ObjectField(
+                    new GUIContent("Skin to character",
+                        "The rigged character (model or prefab) whose body the weights are copied from. The prop fits this character best; " +
+                        "other characters wear it by bone name. Meshes dropped into the auto-skin folder use the character chosen here last."),
+                    _autoSkinBase, typeof(GameObject), false);
+
+                using (new EditorGUI.DisabledScope(targetModel == null || targetModel == _autoSkinBase))
+                {
+                    if (GUILayout.Button(new GUIContent("Use Target", "Skin to the model the target character was made from."), GUILayout.Width(80f)))
+                    {
+                        _autoSkinBase = targetModel;
+                        EndPlacement();
+                    }
+                }
+            }
+
+            if (_autoSkinBase == null)
+            {
+                WrappedHelpBox("Pick the rigged character to skin the mesh to.", MessageType.Warning);
+            }
+            else if (!CharacterCustomisationPotionRushAutoSkinner.IsRigged(_autoSkinBase))
+            {
+                WrappedHelpBox(string.Format("'{0}' has no skinned meshes with bones, so there is nothing to copy weights from.", _autoSkinBase.name), MessageType.Warning);
+            }
+            else if (targetModel != null && targetModel != _autoSkinBase)
+            {
+                WrappedHelpBox(string.Format(
+                    "The target '{0}' is a different character. It will wear the prop by bone name, so it may not fit. Click 'Use Target' to skin it to the target instead.",
+                    _target.name), MessageType.Info);
+            }
         }
 
         /// <summary>
@@ -826,7 +892,7 @@ namespace CharacterCustomisationPotionRush
         {
             EndPlacement();
 
-            var baseCharacter = AssetDatabase.LoadAssetAtPath<GameObject>(CharacterCustomisationPotionRushPropExtractor.SourceModelPath);
+            GameObject baseCharacter = _autoSkinBase;
             if (baseCharacter == null || _autoSkinSource == null)
             {
                 return;
@@ -883,6 +949,7 @@ namespace CharacterCustomisationPotionRush
                 EndPlacement();
             }
 
+            _autoSkinSettings.BaseCharacterGuid = CharacterCustomisationPotionRushAutoSkinner.GuidOf(_autoSkinBase);
             _autoSkinSettings.Sanitise();
             CharacterCustomisationPotionRushAutoSkinner.SaveSettings(_autoSkinSource, _autoSkinSettings);
 
@@ -890,6 +957,15 @@ namespace CharacterCustomisationPotionRush
             CharacterPropLibraryEntry entry = CharacterCustomisationPotionRushAutoSkinner.Bake(
                 ref _propLibrary, _autoSkinSource, _autoSkinSettings, out report);
             _plan = null;
+
+            // The character chosen last is the one meshes dropped into the auto-skin folder are skinned to.
+            if (entry != null && _propLibrary != null && _propLibrary.BaseCharacter != _autoSkinBase)
+            {
+                Undo.RecordObject(_propLibrary, "Set auto-skin character");
+                _propLibrary.BaseCharacter = _autoSkinBase;
+                EditorUtility.SetDirty(_propLibrary);
+                AssetDatabase.SaveAssets();
+            }
 
             if (entry == null)
             {

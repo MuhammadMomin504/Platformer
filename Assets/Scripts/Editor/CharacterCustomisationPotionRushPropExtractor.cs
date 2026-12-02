@@ -9,7 +9,6 @@ namespace CharacterCustomisationPotionRush
 {
     public static class CharacterCustomisationPotionRushPropExtractor
     {
-        public const string SourceModelPath = "Assets/Art/Characters/character_animations_01.fbx";
         public const string LibraryFolderPath = "Assets/Art/Characters/CharacterCustomisationPotionRushProps";
         public const string PrefabFolderPath = LibraryFolderPath + "/Prefabs";
         public const string MeshFolderPath = LibraryFolderPath + "/Meshes";
@@ -26,10 +25,27 @@ namespace CharacterCustomisationPotionRush
         /// </summary>
         public const string AutoSkinnedSource = "Auto-skinned";
 
-        [MenuItem("Tools/Character Customisation Potion Rush/Extract Props From Reference FBX")]
+        /// <summary>
+        /// Extracts the props of the character model selected in the Project window, or of the library's base
+        /// character when no model is selected.
+        /// </summary>
+        [MenuItem("Tools/Character Customisation Potion Rush/Extract Props From Character Model")]
         public static void ExtractFromReferenceFbx()
         {
-            CharacterPropLibrary library = Extract(SourceModelPath);
+            var selected = Selection.activeObject as GameObject;
+            GameObject model = selected != null && EditorUtility.IsPersistent(selected)
+                ? selected.transform.root.gameObject
+                : AssetDatabase.LoadAssetAtPath<CharacterPropLibrary>(LibraryAssetPath)?.BaseCharacter;
+            if (model == null)
+            {
+                EditorUtility.DisplayDialog(
+                    "Character Prop Extraction",
+                    "Select a character model in the Project window first.",
+                    "OK");
+                return;
+            }
+
+            CharacterPropLibrary library = Extract(AssetDatabase.GetAssetPath(model));
             if (library != null)
             {
                 Selection.activeObject = library;
